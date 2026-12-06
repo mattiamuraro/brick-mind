@@ -1,0 +1,127 @@
+:host {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 1rem;
+}
+
+.widget {
+  padding: 1.25rem 1.5rem;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+  box-shadow: var(--bm-shadow);
+
+  h2 {
+    margin: 0 0 0.5rem;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--bm-text-muted);
+  }
+}
+
+.stat {
+  border-top: 6px solid var(--bm-yellow);
+
+  .value {
+    margin: 0;
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .unit {
+    font-size: 1.1rem;
+    font-weight: 600;
+  }
+
+  .hint {
+    margin: 0.25rem 0 0;
+    font-size: 0.85rem;
+    color: var(--bm-text-muted);
+  }
+}
+
+.top-parts {
+  grid-column: 1 / -1;
+  border-top: 6px solid var(--bm-blue);
+
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: rank;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--bm-border);
+    counter-increment: rank;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &::before {
+      content: counter(rank);
+      min-width: 1.5rem;
+      font-weight: 700;
+      color: var(--bm-text-muted);
+      text-align: right;
+    }
+  }
+
+  .empty {
+    margin: 0;
+  }
+}
+
+.part-image {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.25rem;
+}
+
+.part {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.part-name {
+  font-weight: 600;
+}
+
+.part-meta {
+  font-size: 0.85rem;
+  color: var(--bm-text-muted);
+}
+
+.swatch {
+  display: inline-block;
+  width: 0.8rem;
+  height: 0.8rem;
+  margin-right: 0.25rem;
+  vertical-align: -0.1rem;
+  background: var(--bm-border);
+  border: 1px solid var(--bm-border);
+  border-radius: 0.2rem;
+}
+
+.quantity {
+  font-size: 1.1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.disclaimer {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--bm-text-muted);
+}

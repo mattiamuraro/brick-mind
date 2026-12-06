@@ -1,0 +1,64 @@
+<article class="widget stat" aria-labelledby="stat-total">
+  <h2 id="stat-total">Pezzi totali</h2>
+  <p class="value">{{ stats().total | number }}</p>
+  <p class="hint">Somma dei pezzi di tutti i set registrati</p>
+</article>
+
+<article class="widget stat" aria-labelledby="stat-weight">
+  <h2 id="stat-weight">Peso stimato</h2>
+  <p class="value">
+    {{ weight().value | number: weight().format }} <span class="unit">{{ weight().unit }}</span>
+  </p>
+  <p class="hint">Tutti i pezzi messi insieme</p>
+</article>
+
+<article class="widget stat" aria-labelledby="stat-height">
+  <h2 id="stat-height">Altezza impilati</h2>
+  <p class="value">
+    {{ stats().estimatedStackHeightMeters | number: '1.2-2' }} <span class="unit">m</span>
+  </p>
+  <p class="hint">Se mettessi tutti i pezzi uno sopra l'altro</p>
+</article>
+
+<article class="widget stat" aria-labelledby="stat-value">
+  <h2 id="stat-value">Valore dei pezzi</h2>
+  <p class="value">{{ stats().estimatedValueEur | currency: 'EUR' : 'symbol' : '1.2-2' }}</p>
+  <p class="hint">Comprando ogni pezzo sfuso a prezzo di listino LEGO</p>
+</article>
+
+<article class="widget top-parts" aria-labelledby="stat-top">
+  <h2 id="stat-top">I 5 pezzi più presenti</h2>
+  @if (stats().top.length === 0) {
+    <p class="empty">
+      Nessun pezzo ancora. <a routerLink="/sets/new">Registra un set</a> per vedere i pezzi più
+      presenti.
+    </p>
+  } @else {
+    <ol>
+      @for (part of stats().top; track part.partNumber + part.colorName) {
+        <li>
+          <bm-set-image class="part-image" [src]="part.imageUrl" />
+          <span class="part">
+            <span class="part-name">{{ part.name }}</span>
+            <span class="part-meta">
+              <span
+                class="swatch"
+                aria-hidden="true"
+                [style.background-color]="part.colorRgb ? '#' + part.colorRgb : null"
+              ></span>
+              {{ part.colorName }} · {{ part.partNumber }}
+            </span>
+          </span>
+          <span class="quantity"
+            >{{ part.quantity | number }} <span class="visually-hidden">pezzi</span></span
+          >
+        </li>
+      }
+    </ol>
+  }
+</article>
+
+<p class="disclaimer">
+  Peso, altezza e valore sono stime basate sul tipo di pezzo (mattoncino, piastra, tile…). Il valore
+  si riferisce ai prezzi di listino di Pick a Brick sul sito LEGO, non al prezzo dei set.
+</p>

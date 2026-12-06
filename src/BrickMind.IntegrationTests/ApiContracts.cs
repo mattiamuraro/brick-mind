@@ -7,7 +7,22 @@ internal sealed record LoginRequest(string Email, string Password, bool Remember
 
 internal sealed record UserResponse(Guid Id, string Email, string DisplayName);
 
-internal sealed record DashboardResponse(string DisplayName, DateTime MemberSinceUtc);
+internal sealed record DashboardResponse(string DisplayName, DateTime MemberSinceUtc, DashboardPartStats Parts);
+
+internal sealed record DashboardPartStats(
+    long Total,
+    List<DashboardTopPart> Top,
+    double EstimatedWeightGrams,
+    double EstimatedStackHeightMeters,
+    decimal EstimatedValueEur);
+
+internal sealed record DashboardTopPart(
+    string PartNumber,
+    string Name,
+    string ColorName,
+    string? ColorRgb,
+    string? ImageUrl,
+    long Quantity);
 
 internal sealed record ProblemResponse(
     string? Title,

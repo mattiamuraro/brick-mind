@@ -4,8 +4,22 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import localeIt from '@angular/common/locales/it';
 import { LOCALE_ID } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
+import { Dashboard } from './dashboard.models';
 import { Home } from './home';
+
+const DASHBOARD: Dashboard = {
+  displayName: 'Mario',
+  memberSinceUtc: '2026-03-15T10:00:00Z',
+  parts: {
+    total: 1234,
+    top: [],
+    estimatedWeightGrams: 1500,
+    estimatedStackHeightMeters: 7.5,
+    estimatedValueEur: 250,
+  },
+};
 
 describe('Home', () => {
   let fixture: ComponentFixture<Home>;
@@ -16,7 +30,12 @@ describe('Home', () => {
     registerLocaleData(localeIt);
     await TestBed.configureTestingModule({
       imports: [Home],
-      providers: [provideHttpClient(), provideHttpClientTesting(), { provide: LOCALE_ID, useValue: 'it' }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: LOCALE_ID, useValue: 'it' },
+      ],
     }).compileComponents();
 
     http = TestBed.inject(HttpTestingController);
@@ -33,12 +52,12 @@ describe('Home', () => {
   });
 
   it('mostra il benvenuto con nome e data di iscrizione', async () => {
-    http.expectOne('/api/dashboard').flush({ displayName: 'Mario', memberSinceUtc: '2026-03-15T10:00:00Z' });
+    http.expectOne('/api/dashboard').flush(DASHBOARD);
     await fixture.whenStable();
 
     expect(element.querySelector('h1')?.textContent).toContain('Benvenuto, Mario!');
     expect(element.querySelector('.member-since')?.textContent).toContain('15 marzo 2026');
-    expect(element.querySelector('.counters')).not.toBeNull();
+    expect(element.querySelector('bm-part-stats')?.textContent).toContain('1.234');
   });
 
   it('mostra un errore e consente di riprovare', async () => {
@@ -50,7 +69,7 @@ describe('Home', () => {
     element.querySelector<HTMLButtonElement>('button')!.click();
     // Non usare whenStable qui: attenderebbe la richiesta HTTP ancora aperta.
     TestBed.tick();
-    http.expectOne('/api/dashboard').flush({ displayName: 'Mario', memberSinceUtc: '2026-03-15T10:00:00Z' });
+    http.expectOne('/api/dashboard').flush(DASHBOARD);
     await fixture.whenStable();
 
     expect(element.querySelector('h1')?.textContent).toContain('Benvenuto, Mario!');

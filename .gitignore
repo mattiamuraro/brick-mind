@@ -446,3 +446,8 @@ FodyWeavers.xsd
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Angular build output
+.angular/
+**/browser/
+**/.claude/
