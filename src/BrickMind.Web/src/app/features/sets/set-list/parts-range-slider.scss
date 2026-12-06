@@ -1,0 +1,75 @@
+.range-field {
+  min-width: 14rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+  }
+}
+
+.range-track {
+  position: relative;
+  height: 1.75rem;
+
+  // Binario con il tratto selezionato evidenziato.
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 0.375rem;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background: linear-gradient(
+      to right,
+      var(--bm-border) var(--from),
+      var(--bm-red) var(--from),
+      var(--bm-red) var(--to),
+      var(--bm-border) var(--to)
+    );
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    background: none;
+    pointer-events: none;
+    appearance: none;
+
+    &::-webkit-slider-thumb {
+      width: 1.25rem;
+      height: 1.25rem;
+      border: 3px solid var(--bm-red);
+      border-radius: 50%;
+      background: var(--bm-surface);
+      cursor: pointer;
+      pointer-events: auto;
+      appearance: none;
+    }
+
+    &::-moz-range-thumb {
+      width: 0.9rem;
+      height: 0.9rem;
+      border: 3px solid var(--bm-red);
+      border-radius: 50%;
+      background: var(--bm-surface);
+      cursor: pointer;
+      pointer-events: auto;
+    }
+
+    &::-moz-range-track {
+      background: none;
+    }
+  }
+}
+
+.range-values {
+  margin: 0.25rem 0 0;
+  font-size: 0.875rem;
+  color: var(--bm-text-muted);
+}

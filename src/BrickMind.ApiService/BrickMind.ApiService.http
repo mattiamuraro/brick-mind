@@ -1,0 +1,30 @@
+@BrickMind.ApiService_HostAddress = https://localhost:7343
+
+### Registrazione
+POST {{BrickMind.ApiService_HostAddress}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "mario.rossi@example.com",
+  "password": "Password123",
+  "displayName": "Mario"
+}
+
+### Login (imposta il cookie brickmind.auth)
+POST {{BrickMind.ApiService_HostAddress}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "mario.rossi@example.com",
+  "password": "Password123",
+  "rememberMe": false
+}
+
+### Utente corrente
+GET {{BrickMind.ApiService_HostAddress}}/api/auth/me
+
+### Dashboard
+GET {{BrickMind.ApiService_HostAddress}}/api/dashboard
+
+### Logout
+POST {{BrickMind.ApiService_HostAddress}}/api/auth/logout

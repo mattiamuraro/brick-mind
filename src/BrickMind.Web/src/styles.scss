@@ -1,0 +1,339 @@
+/* Design token e stili condivisi di BrickMind. */
+:root {
+  color-scheme: light dark;
+
+  --bm-red: #c8102e;
+  --bm-red-dark: #9b0c23;
+  --bm-yellow: #ffcf00;
+  --bm-blue: #0055bf;
+
+  --bm-bg: #f6f6f4;
+  --bm-surface: #ffffff;
+  --bm-text: #1b1b1b;
+  --bm-text-muted: #545454;
+  --bm-border: #d0d0cc;
+  --bm-danger-bg: #fdecee;
+  --bm-danger-text: #8a0b1f;
+  --bm-success-bg: #e8f5e9;
+  --bm-success-text: #1b5e20;
+  --bm-focus: #0055bf;
+  --bm-image-bg: #ffffff;
+  --bm-badge-available-bg: #e8f5e9;
+  --bm-badge-available-text: #1b5e20;
+  --bm-badge-retired-bg: #fdecee;
+  --bm-badge-retired-text: #8a0b1f;
+  --bm-badge-unknown-bg: #ececea;
+  --bm-badge-unknown-text: #3d3d3d;
+
+  --bm-radius: 0.75rem;
+  --bm-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 6%);
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bm-bg: #121212;
+    --bm-surface: #1e1e1e;
+    --bm-text: #f2f2f2;
+    --bm-text-muted: #b8b8b8;
+    --bm-border: #3a3a3a;
+    --bm-danger-bg: #3b1017;
+    --bm-danger-text: #ffb4bf;
+    --bm-success-bg: #12311a;
+    --bm-success-text: #a5d6a7;
+    --bm-focus: #8ab4ff;
+    --bm-image-bg: #f4f4f2;
+    --bm-badge-available-bg: #12311a;
+    --bm-badge-available-text: #a5d6a7;
+    --bm-badge-retired-bg: #3b1017;
+    --bm-badge-retired-text: #ffb4bf;
+    --bm-badge-unknown-bg: #2c2c2c;
+    --bm-badge-unknown-text: #d6d6d6;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--bm-bg);
+  color: var(--bm-text);
+}
+
+:focus-visible {
+  outline: 3px solid var(--bm-focus);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--bm-blue);
+}
+
+@media (prefers-color-scheme: dark) {
+  a {
+    color: #8ab4ff;
+  }
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* --- Pagine di autenticazione --- */
+.auth-page {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 1.5rem;
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 26rem;
+  padding: 2rem;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-top: 6px solid var(--bm-red);
+  border-radius: var(--bm-radius);
+  box-shadow: var(--bm-shadow);
+
+  h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.6rem;
+  }
+
+  .subtitle {
+    margin: 0 0 1.5rem;
+    color: var(--bm-text-muted);
+  }
+
+  .footer-link {
+    margin: 1.5rem 0 0;
+    text-align: center;
+  }
+}
+
+/* --- Form --- */
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+
+  label {
+    font-weight: 600;
+  }
+
+  input,
+  select,
+  textarea {
+    padding: 0.65rem 0.75rem;
+    font: inherit;
+    color: var(--bm-text);
+    background: var(--bm-surface);
+    border: 1px solid var(--bm-border);
+    border-radius: 0.5rem;
+
+    &[aria-invalid='true'] {
+      border-color: var(--bm-danger-text);
+    }
+  }
+
+  .field-error,
+  .field-hint {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .field-error {
+    color: var(--bm-danger-text);
+  }
+
+  .field-hint {
+    color: var(--bm-text-muted);
+  }
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.alert {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+
+  &.alert-error {
+    background: var(--bm-danger-bg);
+    color: var(--bm-danger-text);
+  }
+
+  &.alert-success {
+    background: var(--bm-success-bg);
+    color: var(--bm-success-text);
+  }
+}
+
+/* --- Pulsanti --- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  border: 2px solid transparent;
+  border-radius: 0.5rem;
+  text-decoration: none;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  width: 100%;
+  color: #ffffff;
+  background: var(--bm-red);
+
+  &:hover:not(:disabled) {
+    background: var(--bm-red-dark);
+  }
+}
+
+.btn-secondary {
+  color: var(--bm-text);
+  background: transparent;
+  border-color: var(--bm-border);
+
+  &:hover:not(:disabled) {
+    border-color: var(--bm-text-muted);
+  }
+}
+
+.btn-inline {
+  width: auto;
+}
+
+.btn-danger {
+  color: #ffffff;
+  background: var(--bm-danger-text);
+}
+
+@media (prefers-color-scheme: dark) {
+  .btn-danger {
+    color: #1b1b1b;
+  }
+}
+
+.btn-danger-outline {
+  color: var(--bm-danger-text);
+}
+
+/* --- Intestazione delle pagine --- */
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+  }
+}
+
+.page-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--bm-text-muted);
+}
+
+/* --- Badge --- */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge-available {
+  color: var(--bm-badge-available-text);
+  background: var(--bm-badge-available-bg);
+}
+
+.badge-retired {
+  color: var(--bm-badge-retired-text);
+  background: var(--bm-badge-retired-bg);
+}
+
+.badge-unknown {
+  color: var(--bm-badge-unknown-text);
+  background: var(--bm-badge-unknown-bg);
+}
+
+/* --- Gruppo di radio con aspetto a pulsanti --- */
+.segmented {
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+  }
+}
+
+.segmented-options {
+  display: inline-flex;
+  border: 1px solid var(--bm-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+
+  label {
+    position: relative;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  span {
+    display: block;
+    padding: 0.6rem 0.85rem;
+    cursor: pointer;
+    background: var(--bm-surface);
+  }
+
+  input:checked + span {
+    color: #ffffff;
+    background: var(--bm-blue);
+  }
+
+  input:focus-visible + span {
+    outline: 3px solid var(--bm-focus);
+    outline-offset: -3px;
+  }
+}

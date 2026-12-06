@@ -1,0 +1,122 @@
+<p class="back-link"><a routerLink="/sets">← Torna ai miei set</a></p>
+
+<h1>{{ title() }}</h1>
+
+@if (statusMessage(); as message) {
+  <p class="alert alert-success" role="status">{{ message }}</p>
+}
+@if (isNew()) {
+  <section class="panel" aria-labelledby="lookup-title">
+    <h2 id="lookup-title">1. Cerca il set</h2>
+    <form class="lookup-form" [formGroup]="lookupForm" (ngSubmit)="lookup()" novalidate>
+      <div class="form-field">
+        <label for="setNumber">Numero del set</label>
+        <input
+          id="setNumber"
+          type="text"
+          formControlName="setNumber"
+          autocomplete="off"
+          aria-describedby="setNumber-hint"
+          [attr.aria-invalid]="showLookupError()"
+        />
+        <p id="setNumber-hint" [class]="showLookupError() ? 'field-error' : 'field-hint'">
+          Il numero stampato sulla scatola, es. 75192 oppure 75192-1.
+        </p>
+      </div>
+      <button type="submit" class="btn btn-primary btn-inline" [disabled]="lookingUp()">
+        {{ lookingUp() ? 'Ricerca in corso…' : 'Cerca' }}
+      </button>
+    </form>
+
+    @if (lookupError(); as message) {
+      <p class="alert alert-error" role="alert">{{ message }}</p>
+    }
+  </section>
+} @else if (notFound()) {
+  <p class="alert alert-error" role="alert">Questo set non è presente nella tua collezione.</p>
+} @else if (userSetResource.error() && !userSet()) {
+  <p class="alert alert-error" role="alert">Impossibile caricare il set.</p>
+  <button type="button" class="btn btn-secondary" (click)="userSetResource.reload()">Riprova</button>
+} @else if (!userSet()) {
+  <p>Caricamento…</p>
+}
+
+@if (catalogSet(); as set) {
+  <section class="panel" aria-labelledby="catalog-title">
+    <h2 id="catalog-title">{{ isNew() ? '2. Verifica i dati del catalogo' : 'Dati del catalogo' }}</h2>
+    <bm-set-catalog-view [set]="set" [headingLevel]="3" />
+  </section>
+
+  <section class="panel" aria-labelledby="details-title">
+    <h2 id="details-title">{{ isNew() ? '3. I tuoi dati' : 'I tuoi dati' }}</h2>
+    <form [formGroup]="detailsForm" (ngSubmit)="save()" novalidate>
+      <div class="form-field quantity-field">
+        <label for="quantity">Copie possedute</label>
+        <input
+          id="quantity"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="999"
+          formControlName="quantity"
+          [attr.aria-invalid]="showDetailsError('quantity')"
+          [attr.aria-describedby]="showDetailsError('quantity') ? 'quantity-error' : null"
+        />
+        @if (showDetailsError('quantity')) {
+          <p id="quantity-error" class="field-error">Inserisci un numero tra 1 e 999.</p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="notes">Note</label>
+        <textarea
+          id="notes"
+          rows="4"
+          formControlName="notes"
+          [attr.aria-invalid]="showDetailsError('notes')"
+          [attr.aria-describedby]="showDetailsError('notes') ? 'notes-error' : null"
+        ></textarea>
+        @if (showDetailsError('notes')) {
+          <p id="notes-error" class="field-error">Le note possono contenere al massimo 2000 caratteri.</p>
+        }
+      </div>
+
+      @if (statusMessage(); as message) {
+        <p class="alert alert-success" role="status">{{ message }}</p>
+      }
+      @if (errorMessage(); as message) {
+        <p class="alert alert-error" role="alert">{{ message }}</p>
+      }
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary btn-inline" [disabled]="busy() !== null">
+          @if (isNew()) {
+            {{ busy() === 'save' ? 'Registrazione…' : 'Aggiungi alla collezione' }}
+          } @else {
+            {{ busy() === 'save' ? 'Salvataggio…' : 'Salva modifiche' }}
+          }
+        </button>
+
+        @if (!isNew()) {
+          <button type="button" class="btn btn-secondary" [disabled]="busy() !== null" (click)="refreshCatalog()">
+            {{ busy() === 'refresh' ? 'Aggiornamento…' : 'Aggiorna dal catalogo' }}
+          </button>
+
+          @if (confirmingDelete()) {
+            <span class="confirm-delete" role="group" aria-label="Conferma eliminazione">
+              <span>Eliminare il set dalla collezione?</span>
+              <button type="button" class="btn btn-danger" [disabled]="busy() !== null" (click)="delete()">
+                {{ busy() === 'delete' ? 'Eliminazione…' : 'Sì, elimina' }}
+              </button>
+              <button type="button" class="btn btn-secondary" (click)="confirmingDelete.set(false)">Annulla</button>
+            </span>
+          } @else {
+            <button type="button" class="btn btn-secondary btn-danger-outline" (click)="confirmingDelete.set(true)">
+              Elimina
+            </button>
+          }
+        }
+      </div>
+    </form>
+  </section>
+}

@@ -1,0 +1,40 @@
+using BrickMind.Data.Sets;
+using BrickMind.Data.Users;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace BrickMind.Data;
+
+/// <summary>
+/// Modello dati condiviso tra l'API (lettura/scrittura) e il MigrationService (schema).
+/// Le migration vivono nell'assembly <c>BrickMind.MigrationService</c>.
+/// </summary>
+public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
+    : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
+{
+    /// <summary>Nome della risorsa database nell'AppHost di Aspire.</summary>
+    public const string ResourceName = "brickminddb";
+
+    /// <summary>Assembly che contiene le migration EF Core.</summary>
+    public const string MigrationsAssembly = "BrickMind.MigrationService";
+
+    public DbSet<CatalogSet> CatalogSets => Set<CatalogSet>();
+
+    public DbSet<UserSet> UserSets => Set<UserSet>();
+
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.HasDefaultSchema(Schemas.Identity);
+        builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+    }
+}
+
+public static class Schemas
+{
+    public const string Identity = "identity";
+    public const string Catalog = "catalog";
+    public const string Collection = "collection";
+}

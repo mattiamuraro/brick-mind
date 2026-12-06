@@ -1,0 +1,63 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="register-title">
+    <h1 id="register-title">Crea il tuo account</h1>
+    <p class="subtitle">Inizia a catalogare i tuoi set di mattoncini.</p>
+
+    @if (errorMessage(); as message) {
+      <p class="alert alert-error" role="alert">{{ message }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <div class="form-field">
+        <label for="displayName">Nome</label>
+        <input
+          id="displayName"
+          type="text"
+          formControlName="displayName"
+          autocomplete="nickname"
+          [attr.aria-invalid]="showError('displayName')"
+          [attr.aria-describedby]="showError('displayName') ? 'displayName-error' : null"
+        />
+        @if (showError('displayName')) {
+          <p id="displayName-error" class="field-error">Inserisci un nome (massimo 100 caratteri).</p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="email"
+          [attr.aria-invalid]="showError('email')"
+          [attr.aria-describedby]="showError('email') ? 'email-error' : null"
+        />
+        @if (showError('email')) {
+          <p id="email-error" class="field-error">Inserisci un indirizzo email valido.</p>
+        }
+      </div>
+
+      <div class="form-field">
+        <label for="password">Password</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          autocomplete="new-password"
+          aria-describedby="password-hint"
+          [attr.aria-invalid]="showError('password')"
+        />
+        <p id="password-hint" [class]="showError('password') ? 'field-error' : 'field-hint'">
+          Almeno 8 caratteri, con una maiuscola, una minuscola e un numero.
+        </p>
+      </div>
+
+      <button type="submit" class="btn btn-primary" [disabled]="submitting()">
+        {{ submitting() ? 'Registrazione in corso…' : 'Registrati' }}
+      </button>
+    </form>
+
+    <p class="footer-link">Hai già un account? <a routerLink="/login">Accedi</a></p>
+  </section>
+</main>

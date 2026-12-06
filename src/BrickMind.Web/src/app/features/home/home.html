@@ -1,0 +1,25 @@
+<section class="welcome" aria-labelledby="welcome-title" aria-live="polite">
+  @if (dashboard.hasValue()) {
+    <h1 id="welcome-title">Benvenuto, {{ dashboard.value().displayName }}!</h1>
+    <p class="lead">
+      Questa è la tua base per gestire la tua collezione di set di mattoncini. Presto qui troverai i contatori
+      della tua dashboard.
+    </p>
+    <p class="member-since">
+      Membro dal {{ dashboard.value().memberSinceUtc | date: 'longDate' }}
+    </p>
+  } @else if (dashboard.error()) {
+    <h1 id="welcome-title">Benvenuto!</h1>
+    <p class="alert alert-error" role="alert">Impossibile caricare i dati della dashboard.</p>
+    <button type="button" class="btn btn-secondary" (click)="dashboard.reload()">Riprova</button>
+  } @else {
+    <h1 id="welcome-title">Caricamento…</h1>
+  }
+</section>
+
+<section class="counters" aria-label="Contatori della dashboard">
+  <!-- Segnaposto: qui verranno aggiunti i contatori (set posseduti, pezzi totali, ...). -->
+  <article class="counter-placeholder">
+    <p>I contatori della dashboard arriveranno presto.</p>
+  </article>
+</section>

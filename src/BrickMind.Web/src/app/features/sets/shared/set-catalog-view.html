@@ -1,0 +1,103 @@
+<div class="catalog-view">
+  <div class="gallery">
+    <bm-set-image
+      class="main-image"
+      [src]="currentImage()"
+      [alt]="set().name + (images().length > 1 ? ', foto ' + (selectedImage() + 1) + ' di ' + images().length : '')"
+      [priority]="true"
+    />
+
+    @if (images().length > 1) {
+      <ul class="thumbnails" aria-label="Foto del set">
+        @for (url of images(); track url; let i = $index) {
+          <li>
+            <button
+              type="button"
+              class="thumbnail"
+              [attr.aria-pressed]="i === selectedImage()"
+              [attr.aria-label]="'Mostra foto ' + (i + 1) + ' di ' + images().length"
+              (click)="selectedImage.set(i)"
+            >
+              <bm-set-image [src]="url" />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <div class="facts">
+    <p class="set-name" role="heading" [attr.aria-level]="headingLevel()">{{ set().name }}</p>
+    <dl>
+      <div>
+        <dt>Numero</dt>
+        <dd>{{ set().setNumber }}</dd>
+      </div>
+      <div>
+        <dt>Anno</dt>
+        <dd>{{ set().year ?? 'Non noto' }}</dd>
+      </div>
+      <div>
+        <dt>Pezzi</dt>
+        <dd>{{ set().numParts | number }}</dd>
+      </div>
+      <div>
+        <dt>Disponibilità</dt>
+        <dd><bm-availability-badge [available]="set().isAvailable" /></dd>
+      </div>
+    </dl>
+    <p class="synced">Dati del catalogo aggiornati il {{ set().lastSyncedUtc | date: 'medium' }}</p>
+  </div>
+</div>
+
+<details class="parts">
+  <summary>
+    Pezzi coinvolti: {{ set().parts.length | number }} tipi
+    @if (spareCount() > 0) {
+      (più {{ spareCount() | number }} {{ spareCount() === 1 ? 'pezzo' : 'pezzi' }} di ricambio)
+    }
+  </summary>
+
+  @if (set().parts.length === 0) {
+    <p>L'inventario di questo set non è disponibile.</p>
+  } @else {
+    <div class="parts-table-wrapper">
+      <table class="parts-table">
+        <caption class="visually-hidden">Inventario dei pezzi di {{ set().name }}</caption>
+        <thead>
+          <tr>
+            <th scope="col"><span class="visually-hidden">Immagine</span></th>
+            <th scope="col">Pezzo</th>
+            <th scope="col">Colore</th>
+            <th scope="col" class="num">Quantità</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (part of visibleParts(); track $index) {
+            <tr>
+              <td><bm-set-image class="part-image" [src]="part.imageUrl" /></td>
+              <td>
+                {{ part.name }}
+                <span class="part-number">{{ part.partNumber }}</span>
+                @if (part.isSpare) {
+                  <span class="spare">ricambio</span>
+                }
+              </td>
+              <td>
+                <span class="swatch" aria-hidden="true" [style.background-color]="part.colorRgb ? '#' + part.colorRgb : null"></span>
+                {{ part.colorName }}
+              </td>
+              <td class="num">{{ part.quantity | number }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (!showAllParts() && set().parts.length > visibleParts().length) {
+      <button type="button" class="btn btn-secondary show-all" (click)="showAllParts.set(true)">
+        Mostra tutti i {{ set().parts.length | number }} tipi di pezzi
+      </button>
+    }
+  }
+</details>
