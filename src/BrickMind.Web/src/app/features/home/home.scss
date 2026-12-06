@@ -23,21 +23,5 @@
 }
 
 .counters {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
-  gap: 1rem;
   margin-top: 1.5rem;
-}
-
-.counter-placeholder {
-  grid-column: 1 / -1;
-  padding: 1.5rem;
-  text-align: center;
-  color: var(--bm-text-muted);
-  border: 2px dashed var(--bm-border);
-  border-radius: var(--bm-radius);
-
-  p {
-    margin: 0;
-  }
 }
