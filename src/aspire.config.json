@@ -1,0 +1,5 @@
+{
+  "appHost": {
+    "path": "BrickMind.AppHost/BrickMind.AppHost.csproj"
+  }
+}

@@ -1,0 +1,9 @@
+<Solution>
+  <Project Path="BrickMind.ApiService.Tests/BrickMind.ApiService.Tests.csproj" />
+  <Project Path="BrickMind.ApiService/BrickMind.ApiService.csproj" />
+  <Project Path="BrickMind.AppHost/BrickMind.AppHost.csproj" />
+  <Project Path="BrickMind.Data/BrickMind.Data.csproj" />
+  <Project Path="BrickMind.IntegrationTests/BrickMind.IntegrationTests.csproj" />
+  <Project Path="BrickMind.MigrationService/BrickMind.MigrationService.csproj" />
+  <Project Path="BrickMind.ServiceDefaults/BrickMind.ServiceDefaults.csproj" />
+</Solution>

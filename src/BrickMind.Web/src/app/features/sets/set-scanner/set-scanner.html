@@ -1,0 +1,128 @@
+@if (cameraActive()) {
+  <div class="camera">
+    <video
+      #video
+      autoplay
+      playsinline
+      muted
+      aria-label="Anteprima della fotocamera"
+      (loadedmetadata)="cameraReady.set(true)"
+    ></video>
+    <p class="field-hint">
+      Inquadra la scatola in modo che il numero del set sia leggibile, oppure il modello montato.
+    </p>
+    <div class="actions">
+      <button
+        type="button"
+        class="btn btn-primary btn-inline"
+        [disabled]="!cameraReady()"
+        (click)="capture()"
+      >
+        Scatta e riconosci
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="stopCamera()">Annulla</button>
+    </div>
+  </div>
+} @else {
+  <div class="actions">
+    @if (cameraSupported) {
+      <button
+        type="button"
+        class="btn btn-primary btn-inline"
+        [disabled]="recognizing()"
+        (click)="startCamera()"
+      >
+        Inquadra con la fotocamera
+      </button>
+    }
+    <label class="btn btn-secondary file-button" [class.disabled]="recognizing()">
+      {{ cameraSupported ? 'Carica una foto' : 'Scatta o carica una foto' }}
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="visually-hidden"
+        [disabled]="recognizing()"
+        (change)="onFileSelected($event)"
+      />
+    </label>
+  </div>
+}
+
+@if (photoUrl() && !cameraActive()) {
+  <img class="photo" [src]="photoUrl()" alt="Foto inviata per il riconoscimento" />
+}
+
+@if (recognizing()) {
+  <p class="recognizing" role="status">
+    Riconoscimento in corso… Di solito bastano pochi secondi; se il modello non è ancora caricato la
+    prima analisi può richiedere qualche minuto.
+  </p>
+}
+
+@if (errorMessage(); as message) {
+  <p class="alert alert-error" role="alert">{{ message }}</p>
+}
+
+@if (result(); as result) {
+  @if (result.candidates.length) {
+    <div class="results" role="status">
+      <h3>Set riconosciuti</h3>
+      <p class="field-hint">
+        Scegli il set corretto: potrai verificarne i dati prima di aggiungerlo alla collezione.
+      </p>
+      <ul class="candidates">
+        @for (candidate of result.candidates; track candidate.setNumber) {
+          <li class="candidate">
+            <bm-set-image class="candidate-image" [src]="candidate.imageUrl" />
+            <div class="candidate-info">
+              <strong class="candidate-name">{{ candidate.name }}</strong>
+              <span class="candidate-meta">
+                {{ candidate.setNumber }}
+                @if (candidate.year) {
+                  · {{ candidate.year }}
+                }
+                · {{ candidate.numParts | number }} pezzi
+              </span>
+              <span class="candidate-badges">
+                <span class="badge badge-unknown"
+                  >Confidenza {{ candidate.confidence | percent }}</span
+                >
+                @if (candidate.matchedBy === 'name') {
+                  <span class="badge badge-unknown">Trovato per nome</span>
+                }
+                @if (candidate.isAvailable !== null) {
+                  <bm-availability-badge [available]="candidate.isAvailable" />
+                }
+                @if (candidate.isInCollection) {
+                  <span class="badge badge-available">Già nella collezione</span>
+                }
+              </span>
+            </div>
+            <button
+              type="button"
+              class="btn btn-secondary"
+              [attr.aria-label]="'Scegli ' + candidate.name + ' (' + candidate.setNumber + ')'"
+              (click)="choose(candidate.setNumber)"
+            >
+              È questo
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  } @else {
+    <div class="alert alert-error" role="alert">
+      <p>
+        Nessun set riconosciuto. Prova con una foto più nitida del numero sulla scatola, oppure
+        inserisci il numero a mano.
+      </p>
+      @if (result.description) {
+        <p>Nella foto: {{ result.description }}</p>
+      }
+      @if (result.unmatched.length) {
+        <p>Numeri letti ma non presenti nel catalogo: {{ result.unmatched.join(', ') }}.</p>
+      }
+    </div>
+  }
+}

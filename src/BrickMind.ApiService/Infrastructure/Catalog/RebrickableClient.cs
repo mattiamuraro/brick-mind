@@ -1,0 +1,107 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
+
+namespace BrickMind.ApiService.Infrastructure.Catalog;
+
+/// <summary>
+/// Client per le API v3 di Rebrickable (https://rebrickable.com/api/v3/docs/):
+/// nome, anno, numero di pezzi, immagine e inventario dei pezzi.
+/// </summary>
+public sealed class RebrickableClient(HttpClient httpClient, IOptions<CatalogOptions> options)
+{
+    public static readonly Uri BaseAddress = new("https://rebrickable.com/api/v3/");
+
+    private const int PartsPageSize = 1000;
+
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
+    };
+
+    public async Task<RebrickableSet?> GetSetAsync(string setNumber, CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest($"lego/sets/{Uri.EscapeDataString(setNumber)}/");
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RebrickableSet>(JsonOptions, cancellationToken);
+    }
+
+    /// <summary>Set il cui nome contiene il testo, ordinati per numero di pezzi decrescente.</summary>
+    public async Task<IReadOnlyList<RebrickableSet>> SearchSetsAsync(
+        string text,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            $"lego/sets/?search={Uri.EscapeDataString(text)}&ordering=-num_parts&page_size={Math.Clamp(limit, 1, 100)}");
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var page = await response.Content.ReadFromJsonAsync<RebrickablePage<RebrickableSet>>(JsonOptions, cancellationToken);
+        return page?.Results ?? [];
+    }
+
+    public async Task<IReadOnlyList<RebrickableInventoryPart>> GetSetPartsAsync(
+        string setNumber,
+        CancellationToken cancellationToken)
+    {
+        var parts = new List<RebrickableInventoryPart>();
+        string? next = $"lego/sets/{Uri.EscapeDataString(setNumber)}/parts/?page_size={PartsPageSize}";
+
+        while (next is not null)
+        {
+            using var request = CreateRequest(next);
+            using var response = await httpClient.SendAsync(request, cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            var page = await response.Content.ReadFromJsonAsync<RebrickablePage<RebrickableInventoryPart>>(
+                JsonOptions, cancellationToken);
+
+            parts.AddRange(page?.Results ?? []);
+            next = page?.Next;
+        }
+
+        return parts;
+    }
+
+    private HttpRequestMessage CreateRequest(string relativeOrAbsoluteUrl)
+    {
+        var apiKey = options.Value.RebrickableApiKey;
+        if (string.IsNullOrWhiteSpace(apiKey))
+        {
+            throw new CatalogNotConfiguredException(
+                "Chiave API Rebrickable non configurata (Catalog:RebrickableApiKey).");
+        }
+
+        var request = new HttpRequestMessage(HttpMethod.Get, relativeOrAbsoluteUrl);
+        request.Headers.TryAddWithoutValidation("Authorization", $"key {apiKey}");
+        return request;
+    }
+}
+
+public sealed record RebrickablePage<T>(int Count, string? Next, IReadOnlyList<T>? Results);
+
+public sealed record RebrickableSet(
+    [property: JsonPropertyName("set_num")] string SetNum,
+    string Name,
+    int? Year,
+    int NumParts,
+    string? SetImgUrl);
+
+public sealed record RebrickableInventoryPart(
+    RebrickablePart Part,
+    RebrickableColor Color,
+    int Quantity,
+    bool IsSpare);
+
+public sealed record RebrickablePart(string PartNum, string Name, string? PartImgUrl);
+
+public sealed record RebrickableColor(int Id, string Name, string? Rgb);

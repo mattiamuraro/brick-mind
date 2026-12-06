@@ -1,0 +1,26 @@
+<a class="skip-link" href="#main-content">Vai al contenuto</a>
+
+<header class="topbar">
+  <a routerLink="/home" class="brand" aria-label="BrickMind, vai alla home">
+    <span class="brand-logo" aria-hidden="true"></span>
+    <span>BrickMind</span>
+  </a>
+
+  <nav class="main-nav" aria-label="Navigazione principale">
+    <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page">Home</a>
+    <a routerLink="/sets" routerLinkActive="active" ariaCurrentWhenActive="page">I miei set</a>
+  </nav>
+
+  <div class="user-area">
+    @if (auth.currentUser(); as user) {
+      <span class="user-name">{{ user.displayName }}</span>
+    }
+    <button type="button" class="btn btn-secondary" (click)="logout()" [disabled]="loggingOut()">
+      Esci
+    </button>
+  </div>
+</header>
+
+<main id="main-content" class="content" tabindex="-1">
+  <router-outlet />
+</main>
