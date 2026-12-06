@@ -31,6 +31,10 @@
     @if (lookupError(); as message) {
       <p class="alert alert-error" role="alert">{{ message }}</p>
     }
+
+    <h3 class="scan-title" id="scan-title">Oppure riconoscilo da una foto</h3>
+    <p class="field-hint">Inquadra la scatola, le istruzioni o il modello montato.</p>
+    <bm-set-scanner (selected)="selectRecognized($event)" />
   </section>
 } @else if (notFound()) {
   <p class="alert alert-error" role="alert">Questo set non è presente nella tua collezione.</p>

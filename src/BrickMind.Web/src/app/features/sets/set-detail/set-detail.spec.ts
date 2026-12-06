@@ -7,7 +7,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { SetsService } from '../sets.service';
-import { catalogSet, userSet } from '../testing';
+import { catalogSet, recognitionCandidate, userSet } from '../testing';
 import { SET_NUMBER_PATTERN, SetDetail } from './set-detail';
 
 describe('SetDetail', () => {
@@ -15,12 +15,13 @@ describe('SetDetail', () => {
   let element: HTMLElement;
   let http: HttpTestingController;
   let navigate: ReturnType<typeof vi.spyOn>;
-  let service: { lookup: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
+  let service: { lookup: ReturnType<typeof vi.fn>; recognize: ReturnType<typeof vi.fn>; create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     registerLocaleData(localeIt);
     service = {
       lookup: vi.fn().mockResolvedValue(catalogSet()),
+      recognize: vi.fn().mockResolvedValue({ candidates: [recognitionCandidate()], unmatched: [], description: null }),
       create: vi.fn().mockResolvedValue(userSet({ id: 'new-id' })),
       update: vi.fn().mockImplementation((_id, req) => Promise.resolve(userSet({ quantity: req.quantity, notes: req.notes }))),
       delete: vi.fn().mockResolvedValue(undefined),
@@ -100,6 +101,45 @@ describe('SetDetail', () => {
 
       expect(service.create).toHaveBeenCalledWith({ setNumber: '75192-1', quantity: 2, notes: 'Natale' });
       expect(navigate).toHaveBeenCalledWith(['/sets', 'new-id'], expect.objectContaining({ replaceUrl: true }));
+    });
+
+    it('riconosce il set da foto e chiede conferma prima di salvarlo', async () => {
+      const input = element.querySelector<HTMLInputElement>('bm-set-scanner input[type=file]')!;
+      Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([1])], 'box.jpg', { type: 'image/jpeg' })] });
+      input.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      await fixture.whenStable();
+
+      element.querySelector<HTMLButtonElement>('.candidate button')!.click();
+      await fixture.whenStable();
+
+      expect(service.lookup).toHaveBeenCalledWith('75192-1');
+      expect(element.querySelector<HTMLInputElement>('#setNumber')!.value).toBe('75192-1');
+      expect(element.querySelector('.set-name')?.textContent).toContain('Millennium Falcon');
+      // Nulla è salvato finché l'utente non conferma.
+      expect(service.create).not.toHaveBeenCalled();
+
+      await submit(1);
+
+      expect(service.create).toHaveBeenCalledWith({ setNumber: '75192-1', quantity: 1, notes: null });
+    });
+
+    it("se il set riconosciuto non si carica mostra l'errore e non propone il salvataggio", async () => {
+      service.lookup.mockRejectedValue(
+        new HttpErrorResponse({ status: 503, error: { detail: 'Il catalogo dei set non è al momento raggiungibile.' } }),
+      );
+      const input = element.querySelector<HTMLInputElement>('bm-set-scanner input[type=file]')!;
+      Object.defineProperty(input, 'files', { value: [new File([new Uint8Array([1])], 'box.jpg', { type: 'image/jpeg' })] });
+      input.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+      await fixture.whenStable();
+
+      element.querySelector<HTMLButtonElement>('.candidate button')!.click();
+      await fixture.whenStable();
+
+      expect(element.querySelector('[role="alert"]')?.textContent).toContain('non è al momento raggiungibile');
+      expect(element.querySelector('#details-title')).toBeNull();
+      expect(service.create).not.toHaveBeenCalled();
     });
   });
 

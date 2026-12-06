@@ -27,6 +27,19 @@ describe('SetsService', () => {
     expect((await promise).name).toBe('Millennium Falcon');
   });
 
+  it('recognize: POST multipart con la foto', async () => {
+    const image = new Blob([new Uint8Array([1, 2])], { type: 'image/jpeg' });
+    const promise = service.recognize(image);
+
+    const req = http.expectOne('/api/recognition/sets');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toBeInstanceOf(FormData);
+    expect((req.request.body as FormData).get('image')).toBeInstanceOf(Blob);
+    req.flush({ candidates: [], unmatched: [], description: null });
+
+    expect((await promise).candidates).toEqual([]);
+  });
+
   it('create: POST con il corpo della richiesta', async () => {
     const promise = service.create({ setNumber: '75192-1', quantity: 2, notes: null });
 

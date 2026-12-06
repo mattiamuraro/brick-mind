@@ -21,9 +21,10 @@ public sealed class AspireAppFixture
         using var cts = new CancellationTokenSource(StartupTimeout);
         var ct = cts.Token;
 
-        // Catalogo dei set in memoria: i test non chiamano Rebrickable/Brickset e non richiedono chiavi API.
+        // Catalogo dei set in memoria e riconoscitore fittizio: i test non chiamano Rebrickable/Brickset,
+        // non richiedono chiavi API e non avviano il container Ollama.
         var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.BrickMind_AppHost>(
-            ["Catalog:Provider=Sample"], ct);
+            ["Catalog:Provider=Sample", "Recognition:Provider=Sample"], ct);
 
         appHost.Services.AddLogging(logging =>
         {

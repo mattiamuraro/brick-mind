@@ -15,6 +15,7 @@ import { Router, RouterLink } from '@angular/router';
 import { toErrorMessage } from '../../../core/http/problem-details';
 import { CatalogSet, UserSet } from '../sets.models';
 import { SetsService } from '../sets.service';
+import { SetScanner } from '../set-scanner/set-scanner';
 import { SetCatalogView } from '../shared/set-catalog-view';
 
 /** Numero di set: cifre/lettere con variante opzionale (es. 75192 o 75192-1). */
@@ -33,7 +34,7 @@ interface NavigationState {
  */
 @Component({
   selector: 'bm-set-detail',
-  imports: [ReactiveFormsModule, RouterLink, SetCatalogView],
+  imports: [ReactiveFormsModule, RouterLink, SetCatalogView, SetScanner],
   templateUrl: './set-detail.html',
   styleUrl: './set-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -132,6 +133,15 @@ export class SetDetail {
       this.lookupError.set(toErrorMessage(error));
     } finally {
       this.lookingUp.set(false);
+    }
+  }
+
+  /** Set scelto tra quelli riconosciuti dalla foto: si carica l'anteprima da confermare. */
+  protected async selectRecognized(setNumber: string): Promise<void> {
+    this.lookupForm.setValue({ setNumber });
+    await this.lookup();
+    if (this.preview()) {
+      document.getElementById('catalog-title')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
     }
   }
 

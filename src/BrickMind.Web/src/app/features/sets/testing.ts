@@ -1,4 +1,4 @@
-import { CatalogSet, UserSet, UserSetList, UserSetListItem } from './sets.models';
+import { CatalogSet, RecognitionCandidate, UserSet, UserSetList, UserSetListItem } from './sets.models';
 
 /** Dati di esempio condivisi dai test della feature. */
 export function catalogSet(overrides: Partial<CatalogSet> = {}): CatalogSet {
@@ -69,6 +69,21 @@ export function setList(items: UserSetListItem[], overrides: Partial<UserSetList
     page: 1,
     pageSize: 24,
     partsRange: items.length ? { min: 100, max: 8000 } : null,
+    ...overrides,
+  };
+}
+
+export function recognitionCandidate(overrides: Partial<RecognitionCandidate> = {}): RecognitionCandidate {
+  return {
+    setNumber: '75192-1',
+    name: 'Millennium Falcon',
+    year: 2017,
+    numParts: 7541,
+    imageUrl: null,
+    isAvailable: true,
+    confidence: 0.9,
+    matchedBy: 'number',
+    isInCollection: false,
     ...overrides,
   };
 }

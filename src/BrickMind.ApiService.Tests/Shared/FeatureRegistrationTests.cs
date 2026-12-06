@@ -1,6 +1,7 @@
 using BrickMind.ApiService.Features.Auth;
 using BrickMind.ApiService.Features.Catalog;
 using BrickMind.ApiService.Features.Dashboard;
+using BrickMind.ApiService.Features.Recognition;
 using BrickMind.ApiService.Features.Sets;
 using BrickMind.ApiService.Shared;
 using FluentValidation;
@@ -38,7 +39,8 @@ public class FeatureRegistrationTests
             typeof(GetUserSet.Endpoint),
             typeof(CreateUserSet.Endpoint),
             typeof(UpdateUserSet.Endpoint),
-            typeof(DeleteUserSet.Endpoint)
+            typeof(DeleteUserSet.Endpoint),
+            typeof(RecognizeSet.Endpoint)
         }));
     }
 
@@ -57,7 +59,8 @@ public class FeatureRegistrationTests
             typeof(GetUserSet.Handler),
             typeof(CreateUserSet.Handler),
             typeof(UpdateUserSet.Handler),
-            typeof(DeleteUserSet.Handler)
+            typeof(DeleteUserSet.Handler),
+            typeof(RecognizeSet.Handler)
         ];
 
         foreach (var handler in handlers)
@@ -85,6 +88,6 @@ public class FeatureRegistrationTests
     {
         _services.AddFeatures(typeof(Program).Assembly);
 
-        Assert.That(_services.Count(d => d.ServiceType == typeof(IEndpoint)), Is.EqualTo(11));
+        Assert.That(_services.Count(d => d.ServiceType == typeof(IEndpoint)), Is.EqualTo(12));
     }
 }

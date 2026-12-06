@@ -4,7 +4,7 @@ namespace BrickMind.ApiService.Infrastructure.Catalog;
 /// Catalogo fittizio in memoria (provider <c>Sample</c>): consente di usare l'app e di eseguire
 /// i test di integrazione senza chiavi API e senza dipendere da servizi esterni.
 /// </summary>
-public sealed class SampleSetCatalogSource : ISetCatalogSource
+public sealed class SampleSetCatalogSource : ISetCatalogSource, ISetCatalogSearch
 {
     private static readonly IReadOnlyDictionary<string, ExternalSetData> Sets = new[]
     {
@@ -16,6 +16,18 @@ public sealed class SampleSetCatalogSource : ISetCatalogSource
 
     public Task<ExternalSetData?> FindAsync(string setNumber, CancellationToken cancellationToken) =>
         Task.FromResult(Sets.GetValueOrDefault(setNumber));
+
+    public Task<IReadOnlyList<CatalogSearchResult>> SearchAsync(string text, int limit, CancellationToken cancellationToken)
+    {
+        var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        IReadOnlyList<CatalogSearchResult> results = Sets.Values
+            .Where(s => words.Length > 0 && words.All(w => s.Name.Contains(w, StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(s => s.NumParts)
+            .Take(limit)
+            .Select(s => new CatalogSearchResult(s.SetNumber, s.Name, s.Year, s.NumParts, s.ImageUrl))
+            .ToList();
+        return Task.FromResult(results);
+    }
 
     private static ExternalSetData Sample(string setNumber, string name, int year, int numParts, bool? isAvailable) =>
         new(

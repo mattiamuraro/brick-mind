@@ -249,4 +249,52 @@ public class ExternalSetCatalogSourceTests
 
         Assert.ThrowsAsync<CatalogNotConfiguredException>(() => source.FindAsync("75192-1", CancellationToken.None));
     }
+
+    [Test]
+    public async Task SearchAsync_MapsRebrickableResultsWithoutCallingBrickset()
+    {
+        _handler.RespondJson("https://rebrickable.com/api/v3/lego/sets/?", """
+            {
+              "count": 2,
+              "next": null,
+              "results": [
+                { "set_num": "10294-1", "name": "Titanic", "year": 2021, "num_parts": 9092, "set_img_url": "https://cdn.rebrickable.com/10294-1.jpg" },
+                { "set_num": "5007000-1", "name": "Titanic Key Chain", "year": null, "num_parts": 0, "set_img_url": null }
+              ]
+            }
+            """);
+
+        var results = await CreateSource().SearchAsync("Titanic", 3, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(results, Is.EqualTo(new[]
+            {
+                new CatalogSearchResult("10294-1", "Titanic", 2021, 9092, "https://cdn.rebrickable.com/10294-1.jpg"),
+                new CatalogSearchResult("5007000-1", "Titanic Key Chain", null, 0, null)
+            }));
+            Assert.That(_handler.RequestsTo(BricksetUrl), Is.Empty);
+        });
+    }
+
+    [Test]
+    public void SearchAsync_RebrickableFails_Throws()
+    {
+        _handler.RespondStatus("https://rebrickable.com/api/v3/lego/sets/?", HttpStatusCode.ServiceUnavailable);
+
+        Assert.ThrowsAsync<HttpRequestException>(() => CreateSource().SearchAsync("Titanic", 3, CancellationToken.None));
+    }
+
+    [Test]
+    public void SearchAsync_RebrickableNotConfigured_Throws()
+    {
+        var options = CatalogClients.Options(rebrickableKey: null);
+        var source = new ExternalSetCatalogSource(
+            CatalogClients.Rebrickable(_handler, options),
+            CatalogClients.Brickset(_handler, options),
+            new FakeTimeProvider(Now),
+            NullLogger<ExternalSetCatalogSource>.Instance);
+
+        Assert.ThrowsAsync<CatalogNotConfiguredException>(() => source.SearchAsync("Titanic", 3, CancellationToken.None));
+    }
 }

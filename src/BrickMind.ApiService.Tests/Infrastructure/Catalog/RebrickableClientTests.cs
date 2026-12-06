@@ -42,6 +42,22 @@ public class RebrickableClientTests
     }
 
     [Test]
+    public async Task SearchSetsAsync_EscapesTextAndOrdersByParts()
+    {
+        _handler.RespondJson("https://rebrickable.com/api/v3/lego/sets/?", $$"""{"count":1,"next":null,"results":[{{SetJson}}]}""");
+
+        var sets = await CatalogClients.Rebrickable(_handler).SearchSetsAsync("Millennium Falcon & co", 3, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sets.Single().SetNum, Is.EqualTo("75192-1"));
+            Assert.That(
+                _handler.Requests.Single().RequestUri!.AbsoluteUri,
+                Is.EqualTo("https://rebrickable.com/api/v3/lego/sets/?search=Millennium%20Falcon%20%26%20co&ordering=-num_parts&page_size=3"));
+        });
+    }
+
+    [Test]
     public async Task GetSetAsync_SendsApiKeyInAuthorizationHeader()
     {
         _handler.RespondJson(SetUrl, SetJson);

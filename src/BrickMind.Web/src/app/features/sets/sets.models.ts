@@ -83,3 +83,26 @@ export interface UpdateUserSetRequest {
   notes: string | null;
   refreshCatalog: boolean;
 }
+
+/** Set del catalogo proposto dal riconoscimento da foto. */
+export interface RecognitionCandidate {
+  setNumber: string;
+  name: string;
+  year: number | null;
+  numParts: number;
+  imageUrl: string | null;
+  isAvailable: boolean | null;
+  /** Confidenza stimata dal modello, tra 0 e 1. */
+  confidence: number;
+  /** `number`: numero confermato dal catalogo; `name`: trovato cercando il nome riconosciuto. */
+  matchedBy: 'number' | 'name';
+  isInCollection: boolean;
+}
+
+export interface SetRecognitionResult {
+  candidates: RecognitionCandidate[];
+  /** Numeri proposti dal modello ma assenti dal catalogo. */
+  unmatched: string[];
+  /** Cosa il modello vede nella foto. */
+  description: string | null;
+}

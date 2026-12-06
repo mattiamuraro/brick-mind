@@ -8,8 +8,19 @@ public sealed class ExternalSetCatalogSource(
     RebrickableClient rebrickable,
     BricksetClient brickset,
     TimeProvider timeProvider,
-    ILogger<ExternalSetCatalogSource> logger) : ISetCatalogSource
+    ILogger<ExternalSetCatalogSource> logger) : ISetCatalogSource, ISetCatalogSearch
 {
+    public async Task<IReadOnlyList<CatalogSearchResult>> SearchAsync(
+        string text,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        var sets = await rebrickable.SearchSetsAsync(text, limit, cancellationToken);
+        return sets
+            .Select(s => new CatalogSearchResult(s.SetNum, s.Name, s.Year, s.NumParts, s.SetImgUrl))
+            .ToList();
+    }
+
     public async Task<ExternalSetData?> FindAsync(string setNumber, CancellationToken cancellationToken)
     {
         var set = await rebrickable.GetSetAsync(setNumber, cancellationToken);

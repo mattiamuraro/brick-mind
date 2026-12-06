@@ -34,6 +34,21 @@ public sealed class RebrickableClient(HttpClient httpClient, IOptions<CatalogOpt
         return await response.Content.ReadFromJsonAsync<RebrickableSet>(JsonOptions, cancellationToken);
     }
 
+    /// <summary>Set il cui nome contiene il testo, ordinati per numero di pezzi decrescente.</summary>
+    public async Task<IReadOnlyList<RebrickableSet>> SearchSetsAsync(
+        string text,
+        int limit,
+        CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest(
+            $"lego/sets/?search={Uri.EscapeDataString(text)}&ordering=-num_parts&page_size={Math.Clamp(limit, 1, 100)}");
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var page = await response.Content.ReadFromJsonAsync<RebrickablePage<RebrickableSet>>(JsonOptions, cancellationToken);
+        return page?.Results ?? [];
+    }
+
     public async Task<IReadOnlyList<RebrickableInventoryPart>> GetSetPartsAsync(
         string setNumber,
         CancellationToken cancellationToken)

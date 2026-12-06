@@ -46,6 +46,42 @@ else
     }
 }
 
+// Riconoscimento dei set da foto tramite un modello vision. "Recognition:Provider" (config AppHost):
+//   Ollama (default)  modello locale in un container dedicato, scaricato una volta nel volume dati.
+//                     "Recognition:Model" sceglie il modello, "Recognition:UseGpu"=false lo esegue su CPU,
+//                     "Recognition:KeepAlive" quanto resta in memoria dopo l'ultimo uso (default 30m).
+//   OpenAI            qualunque servizio compatibile OpenAI; connection string negli user secrets dell'AppHost:
+//                     dotnet user-secrets set "ConnectionStrings:vision" "Endpoint=https://api.openai.com/v1;Model=<modello>;Key=<chiave>"
+//   Sample            riconoscitore fittizio (test e sviluppo offline)    Disabled  funzione spenta
+var recognitionProvider = builder.Configuration["Recognition:Provider"] ?? "Ollama";
+api.WithEnvironment("Recognition__Provider", recognitionProvider);
+
+if (string.Equals(recognitionProvider, "Ollama", StringComparison.OrdinalIgnoreCase))
+{
+    var ollama = builder.AddOllama("ollama")
+        .WithImageTag("0.40.21")
+        .WithDataVolume("brickmind-ollama-data")
+        .WithLifetime(ContainerLifetime.Persistent)
+        // Tiene il modello in memoria tra una foto e l'altra: ricaricarlo richiede da secondi a minuti.
+        .WithEnvironment("OLLAMA_KEEP_ALIVE", builder.Configuration["Recognition:KeepAlive"] ?? "30m");
+
+    if (!string.Equals(builder.Configuration["Recognition:UseGpu"], "false", StringComparison.OrdinalIgnoreCase))
+    {
+        ollama.WithGPUSupport();
+    }
+
+    // Niente WaitFor: al primo avvio il download del modello (~3 GB) richiede alcuni minuti
+    // e il resto dell'app deve restare utilizzabile nel frattempo.
+    var vision = ollama.AddModel("vision", builder.Configuration["Recognition:Model"] ?? "qwen3-vl:4b-instruct");
+    // L'API carica il modello all'avvio (in background), così la prima foto non attende.
+    api.WithReference(vision)
+        .WithEnvironment("Recognition__WarmUp", "true");
+}
+else if (string.Equals(recognitionProvider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+{
+    api.WithReference(builder.AddConnectionString("vision"));
+}
+
 // Frontend Angular: il dev server inoltra /api all'apiservice (vedi proxy.conf.js),
 // quindi browser e API condividono la stessa origine e il cookie di autenticazione.
 // In publish viene servito come sito statico tramite YARP, con /api inoltrato all'API.

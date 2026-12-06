@@ -45,4 +45,24 @@ public class SampleSetCatalogSourceTests
     {
         Assert.That(await _source.FindAsync("99999-1", CancellationToken.None), Is.Null);
     }
+
+    [TestCase("race car", new[] { "10003-1" })]
+    [TestCase("SAMPLE", new[] { "10002-1", "10001-1", "10004-1", "10003-1" })]
+    [TestCase("sample castle", new[] { "10002-1" })]
+    [TestCase("castle shuttle", new string[0])]
+    [TestCase("   ", new string[0])]
+    public async Task SearchAsync_MatchesEveryWordOrderedByParts(string text, string[] expected)
+    {
+        var results = await _source.SearchAsync(text, 10, CancellationToken.None);
+
+        Assert.That(results.Select(r => r.SetNumber), Is.EqualTo(expected));
+    }
+
+    [Test]
+    public async Task SearchAsync_RespectsLimitAndMapsData()
+    {
+        var results = await _source.SearchAsync("sample", 1, CancellationToken.None);
+
+        Assert.That(results, Is.EqualTo(new[] { new CatalogSearchResult("10002-1", "Sample Medieval Castle", 2019, 2300, null) }));
+    }
 }
