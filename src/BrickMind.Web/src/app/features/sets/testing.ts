@@ -1,4 +1,11 @@
-import { CatalogSet, RecognitionCandidate, UserSet, UserSetList, UserSetListItem } from './sets.models';
+import {
+  CatalogSet,
+  RecognitionCandidate,
+  SetPriceComparison,
+  UserSet,
+  UserSetList,
+  UserSetListItem,
+} from './sets.models';
 
 /** Dati di esempio condivisi dai test della feature. */
 export function catalogSet(overrides: Partial<CatalogSet> = {}): CatalogSet {
@@ -84,6 +91,29 @@ export function recognitionCandidate(overrides: Partial<RecognitionCandidate> = 
     confidence: 0.9,
     matchedBy: 'number',
     isInCollection: false,
+    ...overrides,
+  };
+}
+
+export function priceComparison(overrides: Partial<SetPriceComparison> = {}): SetPriceComparison {
+  return {
+    setNumber: '75192-1',
+    retail: { amount: 800, currency: 'EUR', region: 'DE', source: 'LEGO.com (via Brickset)' },
+    collector: {
+      newAverage: 1000,
+      newSales: 12,
+      usedAverage: 600,
+      usedSales: 30,
+      currency: 'EUR',
+      source: 'BrickLink (vendite ultimi 6 mesi)',
+    },
+    looseParts: {
+      amount: 1200,
+      currency: 'EUR',
+      partCount: 7541,
+      estimatedPartCount: 2000,
+      source: 'Stima su listino LEGO Pick a Brick',
+    },
     ...overrides,
   };
 }

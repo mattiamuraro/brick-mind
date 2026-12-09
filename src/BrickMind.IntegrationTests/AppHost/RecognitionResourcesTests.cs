@@ -4,12 +4,15 @@ using Aspire.Hosting;
 // dell'AppHost (nessun container avviato), quindi non devono attivare AspireAppFixture.
 namespace BrickMind.AppHostModel.Tests;
 
-/// <summary>Configurazione delle risorse di riconoscimento da foto in base a "Recognition:*".</summary>
+/// <summary>
+/// Configurazione delle risorse di riconoscimento da foto in base a "Recognition:*".
+/// Il Playground usa il progettista fittizio, così il container Ollama dipende solo dal riconoscimento.
+/// </summary>
 public class RecognitionResourcesTests
 {
     private static async Task<IDistributedApplicationTestingBuilder> CreateAsync(params string[] args) =>
         await DistributedApplicationTestingBuilder.CreateAsync<Projects.BrickMind_AppHost>(
-            ["Catalog:Provider=Sample", .. args]);
+            ["Catalog:Provider=Sample", "Playground:Provider=Sample", .. args]);
 
     private static async Task<Dictionary<string, string>> ApiEnvironmentAsync(IDistributedApplicationTestingBuilder appHost)
     {
@@ -39,6 +42,7 @@ public class RecognitionResourcesTests
                 Is.EqualTo(ContainerLifetime.Persistent));
             Assert.That(ollama.Annotations.OfType<ContainerRuntimeArgsCallbackAnnotation>(), Is.Not.Empty, "GPU");
             Assert.That(ollamaEnvironment["OLLAMA_KEEP_ALIVE"], Is.EqualTo("30m"));
+            Assert.That(ollamaEnvironment["OLLAMA_CONTEXT_LENGTH"], Is.EqualTo("16384"), "il contesto predefinito (4096) non basta al Playground");
             Assert.That(((IResourceWithParent)vision).Parent, Is.SameAs(ollama));
             Assert.That(environment["Recognition__Provider"], Is.EqualTo("Ollama"));
             Assert.That(environment["Recognition__WarmUp"], Is.EqualTo("true"));

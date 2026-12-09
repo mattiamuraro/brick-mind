@@ -1,6 +1,7 @@
 using BrickMind.ApiService.Features.Auth;
 using BrickMind.ApiService.Features.Catalog;
 using BrickMind.ApiService.Features.Dashboard;
+using BrickMind.ApiService.Features.Playground;
 using BrickMind.ApiService.Features.Recognition;
 using BrickMind.ApiService.Features.Sets;
 using BrickMind.ApiService.Shared;
@@ -35,12 +36,27 @@ public class FeatureRegistrationTests
             typeof(GetCurrentUser.Endpoint),
             typeof(GetDashboard.Endpoint),
             typeof(LookupCatalogSet.Endpoint),
+            typeof(GetSetPriceComparison.Endpoint),
             typeof(ListUserSets.Endpoint),
             typeof(GetUserSet.Endpoint),
             typeof(CreateUserSet.Endpoint),
             typeof(UpdateUserSet.Endpoint),
             typeof(DeleteUserSet.Endpoint),
-            typeof(RecognizeSet.Endpoint)
+            typeof(RecognizeSet.Endpoint),
+            typeof(ListPlaygroundProjects.Endpoint),
+            typeof(GetPlaygroundProject.Endpoint),
+            typeof(CreatePlaygroundProject.Endpoint),
+            typeof(SendPlaygroundMessage.Endpoint),
+            typeof(GeneratePlaygroundDraft.Endpoint),
+            typeof(GeneratePlaygroundBuild.Endpoint),
+            typeof(GetPlaygroundBuildImage.Endpoint),
+            typeof(GetPlaygroundPreviewImage.Endpoint),
+            typeof(CancelPlaygroundJob.Endpoint),
+            typeof(RetryPlaygroundJob.Endpoint),
+            typeof(ListPlaygroundJobs.Endpoint),
+            typeof(DownloadPlaygroundModel.Endpoint),
+            typeof(UpdatePlaygroundProject.Endpoint),
+            typeof(DeletePlaygroundProject.Endpoint)
         }));
     }
 
@@ -60,7 +76,22 @@ public class FeatureRegistrationTests
             typeof(CreateUserSet.Handler),
             typeof(UpdateUserSet.Handler),
             typeof(DeleteUserSet.Handler),
-            typeof(RecognizeSet.Handler)
+            typeof(RecognizeSet.Handler),
+            typeof(ListPlaygroundProjects.Handler),
+            typeof(GetPlaygroundProject.Handler),
+            typeof(CreatePlaygroundProject.Handler),
+            typeof(SendPlaygroundMessage.Handler),
+            typeof(GeneratePlaygroundDraft.Handler),
+            typeof(GeneratePlaygroundBuild.Handler),
+            typeof(GetPlaygroundBuildImage.Handler),
+            typeof(GetPlaygroundPreviewImage.Handler),
+            typeof(RunPlaygroundJob.Handler),
+            typeof(CancelPlaygroundJob.Handler),
+            typeof(RetryPlaygroundJob.Handler),
+            typeof(ListPlaygroundJobs.Handler),
+            typeof(DownloadPlaygroundModel.Handler),
+            typeof(UpdatePlaygroundProject.Handler),
+            typeof(DeletePlaygroundProject.Handler)
         ];
 
         foreach (var handler in handlers)
@@ -80,6 +111,10 @@ public class FeatureRegistrationTests
             Assert.That(_services.Any(d => d.ServiceType == typeof(IValidator<ListUserSets.Filter>)), Is.True);
             Assert.That(_services.Any(d => d.ServiceType == typeof(IValidator<CreateUserSet.Command>)), Is.True);
             Assert.That(_services.Any(d => d.ServiceType == typeof(IValidator<UpdateUserSet.Command>)), Is.True);
+            Assert.That(_services.Any(d => d.ServiceType == typeof(IValidator<ListPlaygroundProjects.Filter>)), Is.True);
+            Assert.That(_services.Any(d => d.ServiceType == typeof(IValidator<CreatePlaygroundProject.Command>)), Is.True);
+            Assert.That(_services.Any(d => d.ServiceType == typeof(IValidator<SendPlaygroundMessage.Command>)), Is.True);
+            Assert.That(_services.Any(d => d.ServiceType == typeof(IValidator<UpdatePlaygroundProject.Command>)), Is.True);
         });
     }
 
@@ -88,6 +123,6 @@ public class FeatureRegistrationTests
     {
         _services.AddFeatures(typeof(Program).Assembly);
 
-        Assert.That(_services.Count(d => d.ServiceType == typeof(IEndpoint)), Is.EqualTo(12));
+        Assert.That(_services.Count(d => d.ServiceType == typeof(IEndpoint)), Is.EqualTo(27));
     }
 }

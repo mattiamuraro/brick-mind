@@ -1,0 +1,54 @@
+namespace BrickMind.ApiService.Infrastructure.Playground;
+
+public enum PlaygroundProvider
+{
+    /// <summary>Playground non configurato: le richieste al portale rispondono 503.</summary>
+    Disabled = 0,
+
+    /// <summary>Modello testuale locale servito da Ollama (container gestito dall'AppHost).</summary>
+    Ollama = 1,
+
+    /// <summary>Qualunque servizio con API compatibile OpenAI (OpenAI, Azure OpenAI v1, OpenRouter, vLLM…).</summary>
+    OpenAI = 2,
+
+    /// <summary>Progettista fittizio deterministico: per test e sviluppo senza modello.</summary>
+    Sample = 3
+}
+
+/// <summary>Configurazione della sezione <c>Playground</c>.</summary>
+public sealed class PlaygroundOptions
+{
+    public const string SectionName = "Playground";
+
+    /// <summary>
+    /// Connection string del modello che progetta le costruzioni, nel formato
+    /// <c>Endpoint=…;Model=…;Key=…</c> (la chiave è facoltativa con Ollama).
+    /// </summary>
+    public const string ConnectionStringName = "designer";
+
+    public PlaygroundProvider Provider { get; set; } = PlaygroundProvider.Disabled;
+
+    /// <summary>
+    /// Tempo massimo per una risposta del modello: il progetto completo è una risposta lunga
+    /// e con un modello locale può richiedere diversi minuti.
+    /// </summary>
+    public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(10);
+
+    /// <summary>Messaggi più recenti della conversazione inviati al modello.</summary>
+    public int MaxHistoryMessages { get; set; } = 40;
+
+    /// <summary>Righe di inventario (pezzo + colore) inviate al modello con il vincolo "solo pezzi propri".</summary>
+    public int MaxInventoryLines { get; set; } = 400;
+
+    /// <summary>
+    /// Tentativi del progettista per ottenere una scena che il motore riesce a costruire senza modifiche;
+    /// dopo l'ultimo il motore corregge da solo l'ultima scena (rimuovendo ciò che non regge).
+    /// </summary>
+    public int MaxDesignAttempts { get; set; } = 3;
+
+    /// <summary>
+    /// Token massimi della risposta con il progetto completo. Una scena a componenti ne richiede poche
+    /// centinaia: un limite basso interrompe presto le generazioni che girano a vuoto.
+    /// </summary>
+    public int MaxBuildOutputTokens { get; set; } = 4000;
+}

@@ -40,6 +40,22 @@ export const routes: Routes = [
         title: 'Dettaglio set · BrickMind',
         loadComponent: () => import('./features/sets/set-detail/set-detail').then((m) => m.SetDetail),
       },
+      {
+        path: 'playground',
+        title: 'Playground · BrickMind',
+        loadComponent: () => import('./features/playground/project-list/project-list').then((m) => m.ProjectList),
+      },
+      {
+        path: 'playground/new',
+        title: 'Nuovo progetto · BrickMind',
+        loadComponent: () => import('./features/playground/new-project/new-project').then((m) => m.NewProject),
+      },
+      {
+        path: 'playground/:id',
+        title: 'Progetto · BrickMind',
+        loadComponent: () =>
+          import('./features/playground/project-workspace/project-workspace').then((m) => m.ProjectWorkspace),
+      },
       { path: '', pathMatch: 'full', redirectTo: 'home' },
     ],
   },

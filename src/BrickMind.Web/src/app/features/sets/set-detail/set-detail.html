@@ -49,6 +49,7 @@
   <section class="panel" aria-labelledby="catalog-title">
     <h2 id="catalog-title">{{ isNew() ? '2. Verifica i dati del catalogo' : 'Dati del catalogo' }}</h2>
     <bm-set-catalog-view [set]="set" [headingLevel]="3" />
+    <bm-set-price-comparison [setNumber]="set.setNumber" [retired]="set.isAvailable === false" />
   </section>
 
   <section class="panel" aria-labelledby="details-title">

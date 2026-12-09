@@ -2,13 +2,21 @@ import { registerLocaleData } from '@angular/common';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import localeIt from '@angular/common/locales/it';
-import { LOCALE_ID } from '@angular/core';
+import { Component, LOCALE_ID, input } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
 import { SetsService } from '../sets.service';
 import { catalogSet, recognitionCandidate, userSet } from '../testing';
+import { SetPriceComparison } from '../shared/set-price-comparison';
 import { SET_NUMBER_PATTERN, SetDetail } from './set-detail';
+
+/** Il confronto prezzi carica i dati in autonomia ed è testato a parte: qui basta sapere che viene mostrato. */
+@Component({ selector: 'bm-set-price-comparison', template: '' })
+class PriceComparisonStub {
+  readonly setNumber = input.required<string>();
+  readonly retired = input(false);
+}
 
 describe('SetDetail', () => {
   let fixture: ComponentFixture<SetDetail>;
@@ -35,6 +43,10 @@ describe('SetDetail', () => {
         { provide: LOCALE_ID, useValue: 'it' },
         { provide: SetsService, useValue: service },
       ],
+    });
+    TestBed.overrideComponent(SetDetail, {
+      remove: { imports: [SetPriceComparison] },
+      add: { imports: [PriceComparisonStub] },
     });
     navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     http = TestBed.inject(HttpTestingController);
@@ -72,6 +84,14 @@ describe('SetDetail', () => {
       expect(element.textContent).toContain('Disponibile');
       expect(element.querySelectorAll('.parts-table tbody tr').length).toBe(2);
       expect(element.querySelectorAll('.thumbnails button').length).toBe(2);
+    });
+
+    it('mostra il confronto prezzi del set cercato', async () => {
+      type('#setNumber', '75192');
+      await submit(0);
+
+      const prices = fixture.debugElement.query((d) => d.componentInstance instanceof PriceComparisonStub);
+      expect(prices.componentInstance.setNumber()).toBe('75192-1');
     });
 
     it('non cerca con un numero non valido', async () => {
@@ -156,6 +176,12 @@ describe('SetDetail', () => {
       expect(element.querySelector<HTMLInputElement>('#quantity')!.value).toBe('3');
       expect(element.querySelector<HTMLTextAreaElement>('#notes')!.value).toBe('Regalo');
       expect(element.querySelector('#setNumber')).toBeNull();
+    });
+
+    it('mostra il confronto prezzi del set in collezione', () => {
+      const prices = fixture.debugElement.query((d) => d.componentInstance instanceof PriceComparisonStub);
+      expect(prices.componentInstance.setNumber()).toBe('75192-1');
+      expect(prices.componentInstance.retired()).toBe(false);
     });
 
     it('salva le modifiche', async () => {

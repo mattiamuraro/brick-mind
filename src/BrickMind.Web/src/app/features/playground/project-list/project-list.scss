@@ -1,0 +1,220 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  padding: 1.25rem;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+
+  .form-field {
+    flex: 1 1 11rem;
+    max-width: 20rem;
+    margin: 0;
+  }
+
+  .reset {
+    margin-left: auto;
+  }
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.result-count {
+  margin: 0;
+  font-weight: 600;
+}
+
+.view-toggle {
+  display: inline-flex;
+  border: 1px solid var(--bm-border);
+  border-radius: 0.5rem;
+  overflow: hidden;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    font: inherit;
+    color: var(--bm-text);
+    background: var(--bm-surface);
+    border: 0;
+    cursor: pointer;
+
+    &[aria-pressed='true'] {
+      color: #ffffff;
+      background: var(--bm-blue);
+    }
+  }
+}
+
+.icon {
+  width: 1rem;
+  height: 1rem;
+  background: currentColor;
+}
+
+.icon-list {
+  mask: linear-gradient(currentColor 0 0) 0 0 / 100% 20% no-repeat,
+    linear-gradient(currentColor 0 0) 0 50% / 100% 20% no-repeat,
+    linear-gradient(currentColor 0 0) 0 100% / 100% 20% no-repeat;
+}
+
+.icon-grid {
+  mask: conic-gradient(currentColor 0 0) 0 0 / 42% 42% no-repeat,
+    conic-gradient(currentColor 0 0) 100% 0 / 42% 42% no-repeat,
+    conic-gradient(currentColor 0 0) 0 100% / 42% 42% no-repeat,
+    conic-gradient(currentColor 0 0) 100% 100% / 42% 42% no-repeat;
+}
+
+.results[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.table-wrapper {
+  overflow-x: auto;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+}
+
+.projects-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--bm-border);
+    white-space: nowrap;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .num {
+    text-align: right;
+  }
+
+  .project-link {
+    font-weight: 600;
+    white-space: normal;
+  }
+}
+
+.cover-dot {
+  display: inline-block;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 1px solid var(--bm-border);
+  border-radius: 0.3rem;
+}
+
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--bm-text);
+  text-decoration: none;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+  overflow: hidden;
+  transition: box-shadow 0.15s, transform 0.15s;
+
+  &:hover {
+    box-shadow: var(--bm-shadow);
+    transform: translateY(-2px);
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 0.85rem 1rem 1rem;
+  }
+
+  .card-title {
+    font-weight: 700;
+  }
+
+  .card-meta {
+    font-size: 0.875rem;
+    color: var(--bm-text-muted);
+  }
+
+  .card-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+}
+
+// Copertina: un mattoncino stilizzato del colore principale della costruzione.
+.card-cover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-bottom: 1px solid var(--bm-border);
+
+  .render {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    padding: 0.5rem;
+    background: var(--bm-image-bg);
+  }
+
+  .studs {
+    width: 60%;
+    height: 40%;
+    background: radial-gradient(circle, rgb(255 255 255 / 35%) 0 38%, rgb(0 0 0 / 12%) 40% 46%, transparent 48%) 0 0 / 25%
+      50%;
+    border-radius: 0.25rem;
+  }
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.empty-state {
+  padding: 2rem;
+  text-align: center;
+  border: 2px dashed var(--bm-border);
+  border-radius: var(--bm-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .project-card {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}

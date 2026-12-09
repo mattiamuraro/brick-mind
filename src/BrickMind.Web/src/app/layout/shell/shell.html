@@ -9,6 +9,13 @@
   <nav class="main-nav" aria-label="Navigazione principale">
     <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page">Home</a>
     <a routerLink="/sets" routerLinkActive="active" ariaCurrentWhenActive="page">I miei set</a>
+    <a routerLink="/playground" routerLinkActive="active" ariaCurrentWhenActive="page">
+      Playground
+      @if (jobs.activeCount(); as count) {
+        <span class="nav-count" aria-hidden="true">{{ count }}</span>
+        <span class="visually-hidden">({{ count === 1 ? '1 richiesta' : count + ' richieste' }} al portale in corso)</span>
+      }
+    </a>
   </nav>
 
   <div class="user-area">
@@ -24,3 +31,5 @@
 <main id="main-content" class="content" tabindex="-1">
   <router-outlet />
 </main>
+
+<bm-toast-host />

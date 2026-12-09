@@ -102,6 +102,9 @@ public sealed record BricksetImage
 
 public sealed record BricksetRegionInfo
 {
+    /// <summary>Prezzo di listino su LEGO.com nella valuta della regione (US: USD, UK: GBP, CA: CAD, DE: EUR).</summary>
+    public decimal? RetailPrice { get; init; }
+
     public DateTime? DateFirstAvailable { get; init; }
 
     public DateTime? DateLastAvailable { get; init; }

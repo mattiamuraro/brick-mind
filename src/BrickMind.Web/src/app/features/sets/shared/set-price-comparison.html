@@ -1,0 +1,68 @@
+<p class="title" role="heading" [attr.aria-level]="headingLevel()">Confronto prezzi</p>
+
+@if (prices.isLoading() && !prices.hasValue()) {
+  <p role="status">Caricamento dei prezzi…</p>
+} @else if (prices.error() && !prices.hasValue()) {
+  <p class="alert alert-error" role="alert">Impossibile caricare i prezzi del set.</p>
+  <button type="button" class="btn btn-secondary" (click)="prices.reload()">Riprova</button>
+} @else if (prices.hasValue()) {
+  @if (retired()) {
+    <p class="hint">
+      Il set è fuori produzione: il prezzo tra collezionisti è il riferimento più realistico per acquistarlo oggi.
+    </p>
+  }
+
+  <ul class="price-rows">
+    @for (row of rows(); track row.kind) {
+      <li [class]="'price-row price-' + row.kind">
+        <div class="price-head">
+          <span class="price-label">{{ row.label }}</span>
+          <span class="price-amount">
+            @if (row.amount !== null) {
+              {{ row.amount | currency: row.currency : 'symbol' : '1.2-2' }}
+            } @else {
+              <span class="unavailable">Non disponibile</span>
+            }
+          </span>
+        </div>
+
+        @if (row.barPercent !== null) {
+          <div class="bar" aria-hidden="true">
+            <span class="bar-fill" [style.width.%]="row.barPercent"></span>
+          </div>
+        }
+
+        <p class="price-note">
+          {{ row.note }}
+          @if (row.deltaPercent !== null) {
+            <span class="delta">
+              ·
+              @if (row.deltaPercent >= 0.5) {
+                +{{ row.deltaPercent | number: '1.0-0' }}% rispetto al listino
+              } @else if (row.deltaPercent <= -0.5) {
+                −{{ -row.deltaPercent | number: '1.0-0' }}% rispetto al listino
+              } @else {
+                in linea con il listino
+              }
+            </span>
+          }
+        </p>
+      </li>
+    }
+  </ul>
+
+  @if (cheapest(); as best) {
+    <p class="summary">
+      Opzione più conveniente: <strong>{{ best.label }}</strong>
+      ({{ best.amount | currency: best.currency : 'symbol' : '1.2-2' }}).
+    </p>
+  }
+
+  <p class="disclaimer">
+    @if (!hasMarketPrices()) {
+      Listino e prezzi dei collezionisti non sono disponibili per questo set (o le fonti non sono configurate).
+    }
+    Il costo dei pezzi sfusi è una stima basata sul listino Pick a Brick: non tutti i pezzi sono acquistabili
+    singolarmente.
+  </p>
+}

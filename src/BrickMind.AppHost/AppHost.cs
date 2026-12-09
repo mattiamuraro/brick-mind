@@ -44,12 +44,57 @@ else
     {
         api.WithEnvironment("Catalog__BricksetApiKey", builder.AddParameter("brickset-api-key", secret: true));
     }
+
+    // Prezzi del mercato dei collezionisti (BrickLink, opzionale): credenziali OAuth dell'access token
+    // creato su https://www.bricklink.com/v2/api/register_consumer.page, negli user secrets dell'AppHost:
+    //   dotnet user-secrets set "Parameters:bricklink-consumer-key" "<consumer key>"
+    //   dotnet user-secrets set "Parameters:bricklink-consumer-secret" "<consumer secret>"
+    //   dotnet user-secrets set "Parameters:bricklink-token-value" "<token value>"
+    //   dotnet user-secrets set "Parameters:bricklink-token-secret" "<token secret>"
+    if (!string.IsNullOrWhiteSpace(builder.Configuration["Parameters:bricklink-consumer-key"]))
+    {
+        api.WithEnvironment("Catalog__BrickLink__ConsumerKey", builder.AddParameter("bricklink-consumer-key", secret: true))
+            .WithEnvironment("Catalog__BrickLink__ConsumerSecret", builder.AddParameter("bricklink-consumer-secret", secret: true))
+            .WithEnvironment("Catalog__BrickLink__TokenValue", builder.AddParameter("bricklink-token-value", secret: true))
+            .WithEnvironment("Catalog__BrickLink__TokenSecret", builder.AddParameter("bricklink-token-secret", secret: true));
+    }
+}
+
+// Modelli linguistici locali (Ollama): un solo container condiviso da riconoscimento e Playground,
+// creato solo se almeno una delle due funzioni lo usa. Impostazioni del container (config AppHost):
+//   "Recognition:UseGpu"=false lo esegue su CPU, "Recognition:KeepAlive" quanto un modello resta
+//   in memoria dopo l'ultimo uso (default 30m).
+IResourceBuilder<OllamaResource>? ollama = null;
+
+IResourceBuilder<OllamaResource> GetOllama()
+{
+    if (ollama is not null)
+    {
+        return ollama;
+    }
+
+    ollama = builder.AddOllama("ollama")
+        .WithImageTag("0.40.21")
+        .WithDataVolume("brickmind-ollama-data")
+        .WithLifetime(ContainerLifetime.Persistent)
+        // Tiene il modello in memoria tra una richiesta e l'altra: ricaricarlo richiede da secondi a minuti.
+        .WithEnvironment("OLLAMA_KEEP_ALIVE", builder.Configuration["Recognition:KeepAlive"] ?? "30m")
+        // Contesto dei modelli: il predefinito (4096 token) non basta per le istruzioni del Playground, la
+        // conversazione e la risposta JSON; oltre il limite llama.cpp scarta metà del contesto e il modello
+        // perde le istruzioni (risposte senza senso o generazione senza fine).
+        .WithEnvironment("OLLAMA_CONTEXT_LENGTH", builder.Configuration["Ollama:ContextLength"] ?? "16384");
+
+    if (!string.Equals(builder.Configuration["Recognition:UseGpu"], "false", StringComparison.OrdinalIgnoreCase))
+    {
+        ollama.WithGPUSupport();
+    }
+
+    return ollama;
 }
 
 // Riconoscimento dei set da foto tramite un modello vision. "Recognition:Provider" (config AppHost):
-//   Ollama (default)  modello locale in un container dedicato, scaricato una volta nel volume dati.
-//                     "Recognition:Model" sceglie il modello, "Recognition:UseGpu"=false lo esegue su CPU,
-//                     "Recognition:KeepAlive" quanto resta in memoria dopo l'ultimo uso (default 30m).
+//   Ollama (default)  modello locale nel container Ollama, scaricato una volta nel volume dati.
+//                     "Recognition:Model" sceglie il modello.
 //   OpenAI            qualunque servizio compatibile OpenAI; connection string negli user secrets dell'AppHost:
 //                     dotnet user-secrets set "ConnectionStrings:vision" "Endpoint=https://api.openai.com/v1;Model=<modello>;Key=<chiave>"
 //   Sample            riconoscitore fittizio (test e sviluppo offline)    Disabled  funzione spenta
@@ -58,21 +103,9 @@ api.WithEnvironment("Recognition__Provider", recognitionProvider);
 
 if (string.Equals(recognitionProvider, "Ollama", StringComparison.OrdinalIgnoreCase))
 {
-    var ollama = builder.AddOllama("ollama")
-        .WithImageTag("0.40.21")
-        .WithDataVolume("brickmind-ollama-data")
-        .WithLifetime(ContainerLifetime.Persistent)
-        // Tiene il modello in memoria tra una foto e l'altra: ricaricarlo richiede da secondi a minuti.
-        .WithEnvironment("OLLAMA_KEEP_ALIVE", builder.Configuration["Recognition:KeepAlive"] ?? "30m");
-
-    if (!string.Equals(builder.Configuration["Recognition:UseGpu"], "false", StringComparison.OrdinalIgnoreCase))
-    {
-        ollama.WithGPUSupport();
-    }
-
     // Niente WaitFor: al primo avvio il download del modello (~3 GB) richiede alcuni minuti
     // e il resto dell'app deve restare utilizzabile nel frattempo.
-    var vision = ollama.AddModel("vision", builder.Configuration["Recognition:Model"] ?? "qwen3-vl:4b-instruct");
+    var vision = GetOllama().AddModel("vision", builder.Configuration["Recognition:Model"] ?? "qwen3-vl:4b-instruct");
     // L'API carica il modello all'avvio (in background), così la prima foto non attende.
     api.WithReference(vision)
         .WithEnvironment("Recognition__WarmUp", "true");
@@ -80,6 +113,38 @@ if (string.Equals(recognitionProvider, "Ollama", StringComparison.OrdinalIgnoreC
 else if (string.Equals(recognitionProvider, "OpenAI", StringComparison.OrdinalIgnoreCase))
 {
     api.WithReference(builder.AddConnectionString("vision"));
+}
+
+// Playground: il modello testuale che progetta le costruzioni insieme all'utente. "Playground:Provider":
+//   Ollama (default)  modello locale nel container Ollama; "Playground:Model" sceglie il modello.
+//                     Per progetti di qualità conviene un modello grande (o un servizio cloud).
+//   OpenAI            qualunque servizio compatibile OpenAI; connection string negli user secrets dell'AppHost:
+//                     dotnet user-secrets set "ConnectionStrings:designer" "Endpoint=https://api.openai.com/v1;Model=<modello>;Key=<chiave>"
+//   Sample            progettista fittizio (test e sviluppo offline)    Disabled  funzione spenta
+var playgroundProvider = builder.Configuration["Playground:Provider"] ?? "Ollama";
+api.WithEnvironment("Playground__Provider", playgroundProvider);
+
+if (string.Equals(playgroundProvider, "Ollama", StringComparison.OrdinalIgnoreCase))
+{
+    // Anche qui niente WaitFor: il primo download non deve bloccare il resto dell'app.
+    api.WithReference(GetOllama().AddModel("designer", builder.Configuration["Playground:Model"] ?? "qwen3:4b-instruct"));
+}
+else if (string.Equals(playgroundProvider, "OpenAI", StringComparison.OrdinalIgnoreCase))
+{
+    api.WithReference(builder.AddConnectionString("designer"));
+}
+
+// Motore di costruzione del Playground (Python + FastAPI, cartella BrickMind.BuildEngine): trasforma la forma
+// progettata dal modello in mattoncini reali (solo combinazioni pezzo/colore esistenti, dal catalogo
+// Rebrickable), verifica che ogni pezzo sia incastrato, calcola i passi, disegna le immagini ed esporta in LDraw.
+// Aspire crea il virtual environment (.venv) e installa le dipendenze con pip al primo avvio (serve Python 3.12+).
+if (!string.Equals(playgroundProvider, "Disabled", StringComparison.OrdinalIgnoreCase))
+{
+    var buildEngine = builder.AddUvicornApp("buildengine", "../BrickMind.BuildEngine", "brickengine.main:app")
+        .WithPip()
+        .WithHttpHealthCheck("/health");
+    // Niente WaitFor: serve solo per generare i progetti e l'installazione iniziale non deve bloccare l'app.
+    api.WithReference(buildEngine);
 }
 
 // Frontend Angular: il dev server inoltra /api all'apiservice (vedi proxy.conf.js),

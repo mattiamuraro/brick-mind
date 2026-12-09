@@ -1,0 +1,236 @@
+<p class="back-link"><a routerLink="/playground">← Torna al Playground</a></p>
+
+@if (project(); as p) {
+  <header class="workspace-header">
+    <h1>{{ p.title }}</h1>
+    <bm-project-status-badge [status]="p.status" [draftVersion]="p.draftVersion" [job]="job()" />
+  </header>
+
+  @if (statusMessage(); as message) {
+    <p class="alert alert-success" role="status">{{ message }}</p>
+  }
+  @if (errorMessage(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  @if (p.build; as build) {
+    <section class="panel" aria-labelledby="build-title">
+      <h2 id="build-title">Il tuo progetto</h2>
+      <bm-build-view [build]="build" [projectId]="p.id" />
+
+      @if (isCompleted()) {
+        @if (job(); as j) {
+          <bm-job-status [job]="j" [disabled]="!!busy()" (cancel)="cancelJob()" (retry)="retryJob()" />
+          @if (jobActive()) {
+            <p class="field-hint">Il progetto attuale resta disponibile finché quello nuovo non è pronto.</p>
+          }
+        } @else {
+          <div class="actions regenerate">
+            @if (confirmingRegenerate()) {
+              <div class="confirm" role="group" aria-labelledby="confirm-regenerate-text">
+                <p id="confirm-regenerate-text">
+                  Il portale genererà un nuovo progetto dalla stessa bozza: quando sarà pronto sostituirà quello attuale.
+                  Vuoi procedere?
+                </p>
+                <button type="button" class="btn btn-primary btn-inline" [disabled]="!!busy()" (click)="regenerateBuild()">
+                  Sì, rigenera
+                </button>
+                <button type="button" class="btn btn-secondary" (click)="confirmingRegenerate.set(false)">Annulla</button>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="btn btn-secondary"
+                [disabled]="!!busy()"
+                (click)="confirmingRegenerate.set(true)"
+              >
+                {{ busy() === 'build' ? 'Avvio della rigenerazione…' : 'Rigenera il progetto' }}
+              </button>
+              <p class="field-hint">Il risultato non ti convince? Il portale può generarne un altro dalla stessa bozza.</p>
+            }
+          </div>
+        }
+      }
+    </section>
+  }
+
+  <div class="workspace" [class.completed]="isCompleted()">
+    @if (isCompleted()) {
+      <details class="panel conversation">
+        <summary>Conversazione</summary>
+        <bm-chat-panel [messages]="p.messages" [canSend]="false" />
+      </details>
+    } @else {
+      <section class="panel conversation" aria-labelledby="chat-title">
+        <h2 id="chat-title">Conversazione</h2>
+        <bm-chat-panel
+          [messages]="p.messages"
+          [busy]="busy() === 'message' || draftPending()"
+          [pending]="replyStatus()"
+          [canSend]="p.canSendMessages || (jobActive() && !isBuilding())"
+          [placeholder]="chatPlaceholder()"
+          (send)="send($event)"
+          (stop)="cancelJob()"
+        />
+        @if (job(); as j) {
+          @if (j.kind === 'reply' && j.state === 'failed') {
+            <bm-job-status [job]="j" [disabled]="!!busy()" (cancel)="cancelJob()" (retry)="retryJob()" />
+          }
+        }
+        @if (isBuilding()) {
+          <p class="field-hint">La conversazione riprenderà al termine della generazione.</p>
+        } @else if (!p.canSendMessages && !jobActive()) {
+          <p class="field-hint">
+            La conversazione ha raggiunto il limite di messaggi: genera il progetto completo o inizia un nuovo progetto.
+          </p>
+        }
+      </section>
+
+      <section class="panel draft-panel" aria-labelledby="draft-panel-title">
+        <h2 id="draft-panel-title">Bozza</h2>
+
+        @if (p.previewVersion > 0) {
+          <bm-build-preview
+            [projectId]="p.id"
+            [title]="p.title"
+            [version]="p.previewVersion"
+            [useOwnedPartsOnly]="p.useOwnedPartsOnly"
+            [updating]="busy() === 'message' || busy() === 'draft' || replyPending() || draftPending()"
+          />
+        } @else if (!p.draft) {
+          <p class="preview-placeholder">
+            Qui vedrai un'anteprima della costruzione appena l'idea sarà abbastanza chiara da disegnarla.
+          </p>
+        }
+
+        @if (job(); as j) {
+          @if (j.kind !== 'reply') {
+            <bm-job-status [job]="j" [disabled]="!!busy()" (cancel)="cancelJob()" (retry)="retryJob()" />
+          }
+        }
+
+        @if (p.draft; as draft) {
+          <bm-draft-card [draft]="draft" [version]="p.draftVersion" />
+
+          @if (!jobActive() && !draftJobFailed()) {
+            <div class="actions">
+              @if (confirmingBuild()) {
+                <div class="confirm" role="group" aria-labelledby="confirm-build-text">
+                  <p id="confirm-build-text">
+                    La bozza non sarà più modificabile (se il risultato non ti convince potrai rigenerare il
+                    progetto). Vuoi generarlo da questa bozza?
+                  </p>
+                  <button type="button" class="btn btn-primary btn-inline" [disabled]="!!busy()" (click)="generateBuild()">
+                    Sì, genera
+                  </button>
+                  <button type="button" class="btn btn-secondary" (click)="confirmingBuild.set(false)">Annulla</button>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="btn btn-primary btn-inline"
+                  [disabled]="!!busy()"
+                  (click)="confirmingBuild.set(true)"
+                >
+                  {{ busy() === 'build' ? 'Avvio della generazione…' : 'Genera il progetto completo' }}
+                </button>
+                <button type="button" class="btn btn-secondary" [disabled]="!!busy()" (click)="generateDraft()">
+                  {{ busy() === 'draft' ? 'Richiesta…' : 'Rigenera la bozza' }}
+                </button>
+              }
+            </div>
+            <p class="field-hint">Per modificare la bozza scrivi nella conversazione cosa vorresti cambiare.</p>
+          }
+        } @else if (!jobActive()) {
+          @if (p.isReadyForDraft) {
+            <p class="ready" role="status">Il portale ha abbastanza informazioni per proporti una prima bozza.</p>
+          } @else {
+            <p class="field-hint">
+              Rispondi alle domande del portale: quando l'idea sarà abbastanza chiara ti proporrà una bozza.
+              Puoi anche generarla subito.
+            </p>
+          }
+          <button
+            type="button"
+            [class]="p.isReadyForDraft ? 'btn btn-primary btn-inline' : 'btn btn-secondary'"
+            [disabled]="!!busy()"
+            (click)="generateDraft()"
+          >
+            {{ busy() === 'draft' ? 'Richiesta della bozza…' : 'Genera bozza' }}
+          </button>
+        }
+      </section>
+    }
+  </div>
+
+  <section class="panel" aria-labelledby="settings-title">
+    <h2 id="settings-title">Impostazioni</h2>
+    <form [formGroup]="settingsForm" (ngSubmit)="saveSettings()" novalidate>
+      <div class="form-field title-field">
+        <label for="project-title">Titolo</label>
+        <input
+          id="project-title"
+          type="text"
+          formControlName="title"
+          [attr.maxlength]="titleMaxLength"
+          aria-describedby="project-title-error"
+          [attr.aria-invalid]="showTitleError()"
+        />
+        @if (showTitleError()) {
+          <p id="project-title-error" class="field-error">Il titolo è obbligatorio (massimo 120 caratteri).</p>
+        }
+      </div>
+
+      <label class="checkbox-field">
+        <input type="checkbox" formControlName="useOwnedPartsOnly" aria-describedby="owned-hint" />
+        Usa solo i pezzi della mia collezione
+      </label>
+      <p id="owned-hint" class="field-hint option-hint">
+        @if (isBuilding()) {
+          Il vincolo non si può cambiare mentre il progetto viene generato.
+        } @else if (isCompleted()) {
+          Il vincolo è stato applicato alla generazione e non si può più cambiare.
+        } @else {
+          Vale per le prossime risposte del portale, la prossima bozza e il progetto completo.
+        }
+      </p>
+
+      @if (canChooseHighlight()) {
+        <label class="checkbox-field">
+          <input type="checkbox" formControlName="highlightMissingParts" />
+          Evidenzia i pezzi che mi mancano
+        </label>
+      }
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary btn-inline" [disabled]="!!busy() || settingsForm.pristine">
+          {{ busy() === 'save' ? 'Salvataggio…' : 'Salva' }}
+        </button>
+
+        @if (confirmingDelete()) {
+          <span class="confirm" role="group" aria-labelledby="confirm-delete-text">
+            <span id="confirm-delete-text">Eliminare il progetto e la conversazione?</span>
+            <button type="button" class="btn btn-danger" [disabled]="!!busy()" (click)="delete()">Elimina</button>
+            <button type="button" class="btn btn-secondary" (click)="confirmingDelete.set(false)">Annulla</button>
+          </span>
+        } @else {
+          <button
+            type="button"
+            class="btn btn-secondary btn-danger-outline"
+            [disabled]="!!busy()"
+            (click)="confirmingDelete.set(true)"
+          >
+            Elimina progetto
+          </button>
+        }
+      </div>
+    </form>
+  </section>
+} @else if (notFound()) {
+  <p class="alert alert-error" role="alert">Progetto non trovato.</p>
+} @else if (resource.error()) {
+  <p class="alert alert-error" role="alert">Impossibile caricare il progetto.</p>
+  <button type="button" class="btn btn-secondary" (click)="resource.reload()">Riprova</button>
+} @else {
+  <p>Caricamento…</p>
+}

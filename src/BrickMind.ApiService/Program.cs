@@ -1,4 +1,5 @@
 using BrickMind.ApiService.Infrastructure.Catalog;
+using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Infrastructure.Recognition;
 using BrickMind.ApiService.Shared;
 using OpenTelemetry.Trace;
@@ -19,7 +20,10 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCookieIdentity();
 builder.Services.AddSetCatalog(builder.Configuration);
 builder.Services.AddSetRecognition(builder.Configuration);
-builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(RecognitionServiceCollectionExtensions.TelemetrySourceName));
+builder.Services.AddPlayground(builder.Configuration);
+builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(
+    RecognitionServiceCollectionExtensions.TelemetrySourceName,
+    PlaygroundServiceCollectionExtensions.TelemetrySourceName));
 builder.Services.AddFeatures(typeof(Program).Assembly);
 
 var app = builder.Build();

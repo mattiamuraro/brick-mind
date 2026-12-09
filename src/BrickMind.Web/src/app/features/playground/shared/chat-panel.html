@@ -1,0 +1,42 @@
+<div class="chat">
+  <ol #log class="chat-log" role="log" aria-live="polite" aria-label="Conversazione con il portale" tabindex="0">
+    @for (message of messages(); track message.id) {
+      <li [class]="'message message-' + message.role">
+        <span class="visually-hidden">{{ message.role === 'user' ? 'Tu:' : 'BrickMind:' }}</span>
+        <p class="message-text">{{ message.content }}</p>
+      </li>
+    }
+    @if (busy() || pending()) {
+      <li class="message message-assistant message-typing">
+        <span class="visually-hidden">BrickMind:</span>
+        <p class="message-text typing-text">
+          <span class="typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span>{{ pending() ?? 'Sto pensando…' }}</span>
+        </p>
+      </li>
+    }
+  </ol>
+
+  @if (canSend()) {
+    <form class="chat-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <label for="chat-input" class="visually-hidden">Messaggio per il portale</label>
+      <textarea
+        id="chat-input"
+        rows="3"
+        formControlName="content"
+        [placeholder]="placeholder()"
+        [attr.maxlength]="maxLength"
+        aria-describedby="chat-hint"
+        (keydown)="onKeydown($event)"
+      ></textarea>
+      <div class="chat-actions">
+        <p id="chat-hint" class="field-hint">Ctrl + Invio per inviare</p>
+        @if (pending()) {
+          <button type="button" class="btn btn-secondary" (click)="stop.emit()">Interrompi</button>
+        } @else {
+          <button type="submit" class="btn btn-primary btn-inline" [disabled]="busy() || form.invalid">Invia</button>
+        }
+      </div>
+    </form>
+  }
+</div>

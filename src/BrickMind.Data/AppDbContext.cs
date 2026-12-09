@@ -1,3 +1,4 @@
+using BrickMind.Data.Playground;
 using BrickMind.Data.Sets;
 using BrickMind.Data.Users;
 using Microsoft.AspNetCore.Identity;
@@ -23,6 +24,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
 
     public DbSet<UserSet> UserSets => Set<UserSet>();
 
+    public DbSet<PlaygroundProject> PlaygroundProjects => Set<PlaygroundProject>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -37,4 +40,5 @@ public static class Schemas
     public const string Identity = "identity";
     public const string Catalog = "catalog";
     public const string Collection = "collection";
+    public const string Playground = "playground";
 }

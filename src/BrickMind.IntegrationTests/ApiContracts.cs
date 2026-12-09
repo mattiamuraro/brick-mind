@@ -106,3 +106,116 @@ internal sealed record UserSetListResponse(
     int Page,
     int PageSize,
     PartsRangeResponse? PartsRange);
+
+internal sealed record RetailPriceResponse(decimal Amount, string Currency, string Region, string Source);
+
+internal sealed record CollectorPriceResponse(
+    decimal? NewAverage,
+    int NewSales,
+    decimal? UsedAverage,
+    int UsedSales,
+    string Currency,
+    string Source);
+
+internal sealed record LoosePartsPriceResponse(decimal Amount, string Currency, int PartCount, int EstimatedPartCount, string Source);
+
+internal sealed record SetPriceComparisonResponse(
+    string SetNumber,
+    RetailPriceResponse? Retail,
+    CollectorPriceResponse? Collector,
+    LoosePartsPriceResponse LooseParts);
+
+internal sealed record CreatePlaygroundProjectRequest(string Idea, bool UseOwnedPartsOnly = false, bool HighlightMissingParts = false);
+
+internal sealed record SendPlaygroundMessageRequest(string Content);
+
+internal sealed record UpdatePlaygroundProjectRequest(string Title, bool UseOwnedPartsOnly, bool HighlightMissingParts);
+
+internal sealed record PlaygroundMessageResponse(Guid Id, string Role, string Content, DateTime CreatedAtUtc);
+
+internal sealed record DesignDraftResponse(
+    string Title,
+    string Summary,
+    List<string> Features,
+    string? Dimensions,
+    int EstimatedPartCount,
+    List<string> Colors);
+
+internal sealed record BuildPartResponse(
+    string PartNumber,
+    string Name,
+    string ColorName,
+    string? ColorRgb,
+    string? ImageUrl,
+    int Quantity,
+    long? OwnedQuantity,
+    int? MissingQuantity);
+
+internal sealed record BuildStepResponse(int Number, string Title, string Instructions, List<BuildPartResponse> Parts);
+
+internal sealed record PartAvailabilityResponse(int RequiredPartCount, int MissingPartCount, int MissingLineCount);
+
+internal sealed record BuildResponse(
+    string Title,
+    string Description,
+    string? Dimensions,
+    string? Difficulty,
+    int PartCount,
+    List<BuildPartResponse> Parts,
+    List<BuildStepResponse> Steps,
+    PartAvailabilityResponse? Availability,
+    bool HasModel,
+    List<string> Warnings);
+
+internal sealed record PlaygroundJobResponse(string Kind, string State, string? Error, DateTime RequestedAtUtc, int? JobsAhead);
+
+internal sealed record PlaygroundJobSummaryResponse(string Kind, string State);
+
+internal sealed record PlaygroundJobItemResponse(
+    Guid ProjectId,
+    string Title,
+    string Kind,
+    string State,
+    string? Error,
+    DateTime RequestedAtUtc,
+    int? JobsAhead);
+
+internal sealed record PlaygroundJobListResponse(List<PlaygroundJobItemResponse> Items, string Version);
+
+internal sealed record PlaygroundProjectResponse(
+    Guid Id,
+    string Title,
+    string Status,
+    bool UseOwnedPartsOnly,
+    bool HighlightMissingParts,
+    bool IsReadyForDraft,
+    int DraftVersion,
+    int PreviewVersion,
+    int PartCount,
+    string? CoverColorRgb,
+    bool CanSendMessages,
+    List<PlaygroundMessageResponse> Messages,
+    DesignDraftResponse? Draft,
+    BuildResponse? Build,
+    PlaygroundJobResponse? Job,
+    DateTime CreatedAtUtc,
+    DateTime UpdatedAtUtc);
+
+internal sealed record PlaygroundProjectListItemResponse(
+    Guid Id,
+    string Title,
+    string Status,
+    int PartCount,
+    int DraftVersion,
+    int PreviewVersion,
+    string? CoverColorRgb,
+    bool UseOwnedPartsOnly,
+    PlaygroundJobSummaryResponse? Job,
+    DateTime CreatedAtUtc,
+    DateTime UpdatedAtUtc);
+
+internal sealed record PlaygroundProjectListResponse(
+    List<PlaygroundProjectListItemResponse> Items,
+    int TotalCount,
+    int Page,
+    int PageSize);

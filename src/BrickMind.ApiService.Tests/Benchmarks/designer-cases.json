@@ -1,0 +1,135 @@
+[
+  {
+    "name": "tazza-alleanza",
+    "request": "Vorrei una tazza nera con il manico marrone, il bordo grigio chiaro e il logo dell'Alleanza di World of Warcraft in giallo sul davanti. Da esposizione, alta circa 10 cm.",
+    "expectedColors": [
+      "Black",
+      "Reddish Brown",
+      "Light Bluish Gray",
+      "Yellow"
+    ]
+  },
+  {
+    "name": "casetta",
+    "request": "Una casetta bianca con il tetto rosso, una porta marrone e due finestre azzurre, su un prato verde.",
+    "expectedColors": [
+      "White",
+      "Red",
+      "Reddish Brown",
+      "Green"
+    ]
+  },
+  {
+    "name": "faro",
+    "request": "Un faro a strisce rosse e bianche con la lanterna nera in cima, su uno scoglio grigio.",
+    "expectedColors": [
+      "Red",
+      "White",
+      "Black"
+    ]
+  },
+  {
+    "name": "auto-sportiva",
+    "request": "Un'auto sportiva gialla con le ruote nere e il parabrezza nero, lunga una quindicina di centimetri.",
+    "expectedColors": [
+      "Yellow",
+      "Black"
+    ]
+  },
+  {
+    "name": "albero",
+    "request": "Un albero con il tronco marrone e la chioma tonda verde scuro.",
+    "expectedColors": [
+      "Reddish Brown",
+      "Dark Green"
+    ]
+  },
+  {
+    "name": "castello",
+    "request": "Un piccolo castello grigio con quattro torri ai lati, le punte delle torri blu e un portone al centro.",
+    "expectedColors": [
+      "Light Bluish Gray",
+      "Blue"
+    ]
+  },
+  {
+    "name": "razzo",
+    "request": "Un razzo spaziale bianco con la punta rossa, una fascia blu al centro e un oblò nero.",
+    "expectedColors": [
+      "White",
+      "Red",
+      "Blue"
+    ]
+  },
+  {
+    "name": "fungo",
+    "request": "Un fungo come quelli delle fiabe: gambo bianco e cappello rosso a pois bianchi.",
+    "expectedColors": [
+      "White",
+      "Red"
+    ]
+  },
+  {
+    "name": "vaso-fiori",
+    "request": "Un vaso di terracotta (arancione scuro) con dei fiori gialli che spuntano in cima.",
+    "expectedColors": [
+      "Yellow"
+    ]
+  },
+  {
+    "name": "panchina",
+    "request": "Una panchina da parco in legno marrone con lo schienale e le gambe nere.",
+    "expectedColors": [
+      "Reddish Brown",
+      "Black"
+    ]
+  },
+  {
+    "name": "robot",
+    "request": "Un robot squadrato grigio scuro con la testa più piccola, gli occhi rossi e le braccia ai lati.",
+    "expectedColors": [
+      "Dark Bluish Gray",
+      "Red"
+    ]
+  },
+  {
+    "name": "piramide",
+    "request": "Una piramide egizia color sabbia con un ingresso sul davanti.",
+    "expectedColors": [
+      "Tan"
+    ]
+  },
+  {
+    "name": "scacchiera",
+    "request": "Una scacchiera 8x8 con le caselle bianche e nere alternate.",
+    "expectedColors": [
+      "White",
+      "Black"
+    ]
+  },
+  {
+    "name": "bandiera-italia",
+    "request": "La bandiera italiana in verticale su un'asta grigia, con le tre bande verde, bianca e rossa.",
+    "expectedColors": [
+      "Green",
+      "White",
+      "Red"
+    ]
+  },
+  {
+    "name": "insegna-ciao",
+    "request": "Un'insegna blu con la scritta CIAO in bianco, da appoggiare sulla scrivania.",
+    "expectedColors": [
+      "Blue",
+      "White"
+    ]
+  },
+  {
+    "name": "recinto",
+    "request": "Un piccolo recinto marrone con sei paletti in fila e una traversa sopra, su un prato verde.",
+    "expectedColors": [
+      "Reddish Brown",
+      "Green"
+    ]
+  }
+]

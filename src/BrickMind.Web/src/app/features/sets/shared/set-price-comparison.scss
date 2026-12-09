@@ -1,0 +1,91 @@
+:host {
+  display: block;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--bm-border);
+}
+
+.title {
+  margin: 0 0 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.hint,
+.summary {
+  margin: 0 0 1rem;
+}
+
+.price-rows {
+  display: grid;
+  gap: 1rem;
+  margin: 0 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.price-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.price-label {
+  font-weight: 600;
+}
+
+.price-amount {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.unavailable {
+  font-weight: 400;
+  color: var(--bm-text-muted);
+}
+
+.bar {
+  height: 0.6rem;
+  margin-top: 0.35rem;
+  background: var(--bm-bg);
+  border: 1px solid var(--bm-border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--bm-text-muted);
+  border-radius: inherit;
+}
+
+.price-retail .bar-fill {
+  background: var(--bm-red);
+}
+
+.price-collector-new .bar-fill,
+.price-collector-used .bar-fill {
+  background: var(--bm-blue);
+}
+
+.price-collector-used .bar-fill {
+  opacity: 0.6;
+}
+
+.price-loose .bar-fill {
+  background: var(--bm-yellow);
+}
+
+.price-note {
+  margin: 0.3rem 0 0;
+  font-size: 0.875rem;
+  color: var(--bm-text-muted);
+}
+
+.disclaimer {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--bm-text-muted);
+}

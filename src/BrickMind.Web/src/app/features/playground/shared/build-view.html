@@ -1,0 +1,159 @@
+@if (build().hasModel && !brokenImages().has(modelImage())) {
+  <figure class="model">
+    <img
+      [src]="modelImage()"
+      [alt]="'Il modello finito: ' + build().title"
+      width="480"
+      height="360"
+      (error)="imageFailed(modelImage())"
+    />
+  </figure>
+}
+
+<p>{{ build().description }}</p>
+
+<dl class="facts">
+  <div>
+    <dt>Pezzi</dt>
+    <dd>{{ build().partCount | number }}</dd>
+  </div>
+  <div>
+    <dt>Passi</dt>
+    <dd>{{ build().steps.length }}</dd>
+  </div>
+  @if (build().dimensions; as dimensions) {
+    <div>
+      <dt>Dimensioni</dt>
+      <dd>{{ dimensions }}</dd>
+    </div>
+  }
+  @if (build().difficulty; as difficulty) {
+    <div>
+      <dt>Difficoltà</dt>
+      <dd>{{ difficulty }}</dd>
+    </div>
+  }
+</dl>
+
+@if (build().hasModel) {
+  <p class="model-actions">
+    <a class="btn btn-secondary" [href]="downloadUrl()" [attr.download]="fileName()">Scarica il modello 3D (LDraw)</a>
+    <span class="hint">Si apre con LeoCAD, BrickLink Stud.io o LDView.</span>
+  </p>
+  <p class="verified">
+    Ogni pezzo è un elemento LEGO esistente nel colore indicato e il motore di costruzione ha verificato che tutti
+    i pezzi si incastrano.
+  </p>
+}
+
+@if (build().warnings.length) {
+  <section class="adjustments" aria-labelledby="adjustments-title">
+    <h3 id="adjustments-title">Adattamenti per rendere il modello costruibile</h3>
+    <ul>
+      @for (warning of build().warnings; track $index) {
+        <li>{{ warning }}</li>
+      }
+    </ul>
+  </section>
+}
+
+<section aria-labelledby="parts-title">
+  <h3 id="parts-title">Pezzi necessari</h3>
+
+  @if (availability(); as summary) {
+    @if (summary.missingPartCount === 0) {
+      <p class="alert alert-success" role="status">Hai già tutti i pezzi necessari nella tua collezione.</p>
+    } @else {
+      <p class="alert alert-warning" role="status">
+        @if (summary.missingPartCount === 1) {
+          Ti manca 1 pezzo su {{ summary.requiredPartCount | number }}.
+        } @else {
+          Ti mancano {{ summary.missingPartCount | number }} pezzi
+          ({{ summary.missingLineCount }} {{ summary.missingLineCount === 1 ? 'tipo' : 'tipi' }} di pezzo) su
+          {{ summary.requiredPartCount | number }}.
+        }
+      </p>
+      <label class="checkbox-field">
+        <input type="checkbox" [checked]="onlyMissing()" (change)="toggleOnlyMissing($event)" />
+        Mostra solo i pezzi mancanti
+      </label>
+    }
+  }
+
+  <div class="table-wrapper">
+    <table class="parts-table">
+      <caption class="visually-hidden">Distinta dei pezzi</caption>
+      <thead>
+        <tr>
+          <th scope="col">Pezzo</th>
+          <th scope="col">Codice</th>
+          <th scope="col">Colore</th>
+          <th scope="col" class="num">Quantità</th>
+          @if (availability()) {
+            <th scope="col" class="num">Posseduti</th>
+            <th scope="col" class="num">Mancanti</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (part of visibleParts(); track part.partNumber + '|' + part.colorName) {
+          <tr [class.missing]="isMissing(part)">
+            <td>{{ part.name }}</td>
+            <td>{{ part.partNumber }}</td>
+            <td>
+              <span class="color">
+                <span class="swatch" aria-hidden="true" [style.background]="swatch(part)"></span>
+                {{ part.colorName }}
+              </span>
+            </td>
+            <td class="num">{{ part.quantity | number }}</td>
+            @if (availability()) {
+              <td class="num">{{ part.ownedQuantity | number }}</td>
+              <td class="num">
+                @if (isMissing(part)) {
+                  <strong>{{ part.missingQuantity | number }}</strong>
+                  <span class="visually-hidden">pezzi da procurare</span>
+                } @else {
+                  0
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section aria-labelledby="steps-title">
+  <h3 id="steps-title">Istruzioni</h3>
+  <ol class="steps">
+    @for (step of build().steps; track step.number) {
+      <li class="step">
+        <h4>Passo {{ step.number }} · {{ step.title }}</h4>
+        @if (build().hasModel && !brokenImages().has(stepImage(step.number))) {
+          <img
+            class="step-image"
+            [src]="stepImage(step.number)"
+            [alt]="'Passo ' + step.number + ': i pezzi da aggiungere sono evidenziati, quelli già montati attenuati'"
+            width="320"
+            height="240"
+            loading="lazy"
+            (error)="imageFailed(stepImage(step.number))"
+          />
+        }
+        <p class="step-text">{{ step.instructions }}</p>
+        @if (step.parts.length) {
+          <ul class="step-parts" [attr.aria-label]="'Pezzi del passo ' + step.number">
+            @for (part of step.parts; track part.partNumber + '|' + part.colorName) {
+              <li>
+                <span class="swatch" aria-hidden="true" [style.background]="swatch(part)"></span>
+                {{ part.quantity }} × {{ part.name }} ({{ part.colorName }})
+              </li>
+            }
+          </ul>
+        }
+      </li>
+    }
+  </ol>
+</section>

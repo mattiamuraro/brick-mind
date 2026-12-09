@@ -1,0 +1,155 @@
+<header class="page-header">
+  <div>
+    <h1>Playground</h1>
+    <p class="page-subtitle">Idea le tue costruzioni insieme al portale e ottieni pezzi e istruzioni per realizzarle.</p>
+  </div>
+  <a routerLink="/playground/new" class="btn btn-primary btn-inline">Nuovo progetto</a>
+</header>
+
+<form class="filters" [formGroup]="form" role="search" aria-label="Filtra i progetti">
+  <div class="form-field">
+    <label for="filter-title">Titolo</label>
+    <input id="filter-title" type="search" formControlName="title" placeholder="es. Faro" autocomplete="off" />
+  </div>
+
+  <fieldset class="segmented">
+    <legend>Stato</legend>
+    <div class="segmented-options">
+      <label><input type="radio" formControlName="status" value="all" /><span>Tutti</span></label>
+      <label><input type="radio" formControlName="status" value="ideation" /><span>In ideazione</span></label>
+      <label><input type="radio" formControlName="status" value="draft" /><span>Bozze</span></label>
+      <label><input type="radio" formControlName="status" value="completed" /><span>Completi</span></label>
+      <label><input type="radio" formControlName="status" value="working" /><span>In lavorazione</span></label>
+      <label><input type="radio" formControlName="status" value="failed" /><span>Da riprovare</span></label>
+    </div>
+  </fieldset>
+
+  <div class="form-field">
+    <label for="filter-sort">Ordina per</label>
+    <select id="filter-sort" formControlName="sort">
+      <option value="-updated">Modificati di recente</option>
+      <option value="updated">Modificati meno di recente</option>
+      <option value="-created">Creati di recente</option>
+      <option value="title">Titolo (A-Z)</option>
+      <option value="-title">Titolo (Z-A)</option>
+      <option value="-parts">Più pezzi</option>
+      <option value="parts">Meno pezzi</option>
+    </select>
+  </div>
+
+  @if (hasActiveFilters()) {
+    <button type="button" class="btn btn-secondary reset" (click)="resetFilters()">Azzera filtri</button>
+  }
+</form>
+
+<div class="toolbar">
+  <p class="result-count" role="status">
+    @if (result(); as r) {
+      {{ r.totalCount === 1 ? '1 progetto' : (r.totalCount | number) + ' progetti' }}
+    }
+  </p>
+
+  <div class="view-toggle" role="group" aria-label="Modalità di visualizzazione">
+    <button type="button" [attr.aria-pressed]="viewMode() === 'list'" (click)="setViewMode('list')">
+      <span class="icon icon-list" aria-hidden="true"></span>Elenco
+    </button>
+    <button type="button" [attr.aria-pressed]="viewMode() === 'grid'" (click)="setViewMode('grid')">
+      <span class="icon icon-grid" aria-hidden="true"></span>Griglia
+    </button>
+  </div>
+</div>
+
+<section class="results" aria-label="Risultati" [attr.aria-busy]="projects.isLoading()">
+  @if (projects.error() && !projects.isLoading()) {
+    <p class="alert alert-error" role="alert">Impossibile caricare i tuoi progetti.</p>
+    <button type="button" class="btn btn-secondary" (click)="projects.reload()">Riprova</button>
+  } @else if (result(); as r) {
+    @if (r.items.length === 0) {
+      <div class="empty-state">
+        @if (hasActiveFilters()) {
+          <p>Nessun progetto corrisponde ai filtri selezionati.</p>
+          <button type="button" class="btn btn-secondary" (click)="resetFilters()">Azzera filtri</button>
+        } @else {
+          <p>Non hai ancora nessun progetto.</p>
+          <a routerLink="/playground/new" class="btn btn-primary btn-inline">Idea la tua prima costruzione</a>
+        }
+      </div>
+    } @else if (viewMode() === 'list') {
+      <div class="table-wrapper">
+        <table class="projects-table">
+          <caption class="visually-hidden">I tuoi progetti, pagina {{ r.page }} di {{ totalPages() }}</caption>
+          <thead>
+            <tr>
+              <th scope="col"><span class="visually-hidden">Colore</span></th>
+              <th scope="col">Titolo</th>
+              <th scope="col">Stato</th>
+              <th scope="col" class="num">Pezzi</th>
+              <th scope="col">Modificato</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of r.items; track item.id) {
+              <tr>
+                <td><span class="cover-dot" aria-hidden="true" [style.background]="cover(item)"></span></td>
+                <td><a [routerLink]="['/playground', item.id]" class="project-link">{{ item.title }}</a></td>
+                <td><bm-project-status-badge [status]="item.status" [draftVersion]="item.draftVersion" [job]="item.job" /></td>
+                <td class="num">{{ item.partCount ? (item.partCount | number) : '–' }}</td>
+                <td>{{ item.updatedAtUtc | date: 'short' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <ul class="projects-grid">
+        @for (item of r.items; track item.id) {
+          <li>
+            <a [routerLink]="['/playground', item.id]" class="project-card">
+              <span class="card-cover" aria-hidden="true" [style.background]="cover(item)">
+                @if (showsRender(item)) {
+                  <img class="render" [src]="coverImage(item)" alt="" loading="lazy" (error)="renderFailed(item)" />
+                } @else {
+                  <span class="studs"></span>
+                }
+              </span>
+              <span class="card-body">
+                <span class="card-title">{{ item.title }}</span>
+                <span class="card-meta">
+                  @if (item.partCount) {
+                    {{ item.status === 'completed' ? '' : '~' }}{{ item.partCount | number }} pezzi ·
+                  }
+                  modificato il {{ item.updatedAtUtc | date: 'shortDate' }}
+                </span>
+                <span class="card-badges">
+                  <bm-project-status-badge [status]="item.status" [draftVersion]="item.draftVersion" [job]="item.job" />
+                  @if (item.useOwnedPartsOnly) {
+                    <span class="badge badge-unknown">Solo i miei pezzi</span>
+                  }
+                </span>
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Paginazione">
+        <button type="button" class="btn btn-secondary" [disabled]="r.page <= 1" (click)="goToPage(r.page - 1)">
+          Precedente
+        </button>
+        <span>Pagina {{ r.page }} di {{ totalPages() }}</span>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="r.page >= totalPages()"
+          (click)="goToPage(r.page + 1)"
+        >
+          Successiva
+        </button>
+      </nav>
+    }
+  } @else {
+    <p class="loading">Caricamento…</p>
+  }
+</section>

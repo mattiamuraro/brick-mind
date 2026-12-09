@@ -17,6 +17,7 @@ import { CatalogSet, UserSet } from '../sets.models';
 import { SetsService } from '../sets.service';
 import { SetScanner } from '../set-scanner/set-scanner';
 import { SetCatalogView } from '../shared/set-catalog-view';
+import { SetPriceComparison } from '../shared/set-price-comparison';
 
 /** Numero di set: cifre/lettere con variante opzionale (es. 75192 o 75192-1). */
 export const SET_NUMBER_PATTERN = /^\s*[A-Za-z0-9]+(-[A-Za-z0-9]+)?(-\d+)?\s*$/;
@@ -34,7 +35,7 @@ interface NavigationState {
  */
 @Component({
   selector: 'bm-set-detail',
-  imports: [ReactiveFormsModule, RouterLink, SetCatalogView, SetScanner],
+  imports: [ReactiveFormsModule, RouterLink, SetCatalogView, SetPriceComparison, SetScanner],
   templateUrl: './set-detail.html',
   styleUrl: './set-detail.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -4,14 +4,14 @@ using Microsoft.Extensions.Logging;
 namespace BrickMind.IntegrationTests;
 
 /// <summary>
-/// Avvia una sola volta l'intero AppHost (SQL Server, API, frontend Angular) per tutti i test.
+/// Avvia una sola volta l'intero AppHost (SQL Server, API, motore di costruzione Python, frontend Angular) per tutti i test.
 /// SQL Server gira in un container effimero, senza volume e senza lifetime persistente,
 /// così i test non toccano il database di sviluppo.
 /// </summary>
 [SetUpFixture]
 public sealed class AspireAppFixture
 {
-    private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(5);
+    private static readonly TimeSpan StartupTimeout = TimeSpan.FromMinutes(10);
 
     public static DistributedApplication App { get; private set; } = null!;
 
@@ -21,10 +21,10 @@ public sealed class AspireAppFixture
         using var cts = new CancellationTokenSource(StartupTimeout);
         var ct = cts.Token;
 
-        // Catalogo dei set in memoria e riconoscitore fittizio: i test non chiamano Rebrickable/Brickset,
+        // Catalogo dei set in memoria, riconoscitore e progettista fittizi: i test non chiamano Rebrickable/Brickset,
         // non richiedono chiavi API e non avviano il container Ollama.
         var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.BrickMind_AppHost>(
-            ["Catalog:Provider=Sample", "Recognition:Provider=Sample"], ct);
+            ["Catalog:Provider=Sample", "Recognition:Provider=Sample", "Playground:Provider=Sample"], ct);
 
         appHost.Services.AddLogging(logging =>
         {
@@ -39,6 +39,8 @@ public sealed class AspireAppFixture
 
         await App.ResourceNotifications.WaitForResourceHealthyAsync("apiservice", ct);
         await App.ResourceNotifications.WaitForResourceHealthyAsync("web", ct);
+        // Motore di costruzione Python: al primo avvio Aspire crea il virtual environment e installa le dipendenze.
+        await App.ResourceNotifications.WaitForResourceHealthyAsync("buildengine", ct);
     }
 
     [OneTimeTearDown]

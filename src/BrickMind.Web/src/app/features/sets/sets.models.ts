@@ -106,3 +106,41 @@ export interface SetRecognitionResult {
   /** Cosa il modello vede nella foto. */
   description: string | null;
 }
+
+/** Prezzo di listino ufficiale LEGO (per i set ritirati, l'ultimo noto). */
+export interface RetailPrice {
+  amount: number;
+  /** Codice ISO 4217, es. `EUR`. */
+  currency: string;
+  /** Regione di LEGO.com da cui proviene il prezzo, es. `DE`. */
+  region: string;
+  source: string;
+}
+
+/** Media delle vendite recenti tra collezionisti; `null` se non ci sono vendite. */
+export interface CollectorPrice {
+  newAverage: number | null;
+  newSales: number;
+  usedAverage: number | null;
+  usedSales: number;
+  currency: string;
+  source: string;
+}
+
+/** Costo stimato dei pezzi del set comprati sfusi (ricambi esclusi). */
+export interface LoosePartsPrice {
+  amount: number;
+  currency: string;
+  partCount: number;
+  /** Pezzi non riconosciuti o fuori inventario, stimati con il prezzo medio. */
+  estimatedPartCount: number;
+  source: string;
+}
+
+/** Risposta di /api/catalog/sets/{setNumber}/prices. */
+export interface SetPriceComparison {
+  setNumber: string;
+  retail: RetailPrice | null;
+  collector: CollectorPrice | null;
+  looseParts: LoosePartsPrice;
+}

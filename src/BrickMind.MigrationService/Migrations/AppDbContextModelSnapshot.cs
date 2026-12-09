@@ -23,6 +23,114 @@ namespace BrickMind.MigrationService.Migrations
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
 
+            modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundMessage", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Content")
+                        .IsRequired()
+                        .HasMaxLength(8000)
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("ProjectId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Role")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Sequence")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProjectId", "Sequence")
+                        .IsUnique();
+
+                    b.ToTable("Messages", "playground");
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundProject", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BuildJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("CoverColorRgb")
+                        .HasMaxLength(6)
+                        .HasColumnType("nchar(6)")
+                        .IsFixedLength();
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("DraftJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("DraftVersion")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("HighlightMissingParts")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsReadyForDraft")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("JobError")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("JobKind")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("JobRequestedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("JobState")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<int>("PartCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PreviewSceneJson")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("PreviewVersion")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("UseOwnedPartsOnly")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JobState", "JobRequestedAtUtc");
+
+                    b.HasIndex("UserId", "UpdatedAtUtc");
+
+                    b.ToTable("Projects", "playground");
+                });
+
             modelBuilder.Entity("BrickMind.Data.Sets.CatalogSet", b =>
                 {
                     b.Property<string>("SetNumber")
@@ -379,6 +487,26 @@ namespace BrickMind.MigrationService.Migrations
                     b.ToTable("AspNetUserTokens", "identity");
                 });
 
+            modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundMessage", b =>
+                {
+                    b.HasOne("BrickMind.Data.Playground.PlaygroundProject", null)
+                        .WithMany("Messages")
+                        .HasForeignKey("ProjectId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundProject", b =>
+                {
+                    b.HasOne("BrickMind.Data.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("BrickMind.Data.Sets.CatalogSetImage", b =>
                 {
                     b.HasOne("BrickMind.Data.Sets.CatalogSet", null)
@@ -465,6 +593,11 @@ namespace BrickMind.MigrationService.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundProject", b =>
+                {
+                    b.Navigation("Messages");
                 });
 
             modelBuilder.Entity("BrickMind.Data.Sets.CatalogSet", b =>

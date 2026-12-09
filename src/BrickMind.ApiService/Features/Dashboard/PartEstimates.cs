@@ -25,6 +25,12 @@ public static partial class PartEstimates
     /// <param name="PriceEur">Prezzo di listino stimato del pezzo comprato sfuso su Pick a Brick.</param>
     public readonly record struct Estimate(double WeightGrams, double HeightMm, decimal PriceEur);
 
+    /// <summary>
+    /// <c>true</c> se il nome è di un mattoncino, una piastra o una tile con misure riconosciute;
+    /// altrimenti <see cref="For"/> restituisce i valori medi.
+    /// </summary>
+    public static bool IsRecognized(string partName) => ShapeRegex().IsMatch(partName);
+
     public static Estimate For(string partName)
     {
         var match = ShapeRegex().Match(partName);

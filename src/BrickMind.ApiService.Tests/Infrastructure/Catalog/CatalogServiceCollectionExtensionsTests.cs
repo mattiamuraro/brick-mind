@@ -37,4 +37,14 @@ public class CatalogServiceCollectionExtensionsTests
             Assert.That(search, Is.SameAs(source));
         });
     }
+
+    [TestCase("Sample", typeof(SampleSetPriceSource))]
+    [TestCase(null, typeof(ExternalSetPriceSource))]
+    public void PriceSource_DependsOnProvider(string? provider, Type expected)
+    {
+        using var provider_ = Build(provider);
+        using var scope = provider_.CreateScope();
+
+        Assert.That(scope.ServiceProvider.GetRequiredService<ISetPriceSource>(), Is.InstanceOf(expected));
+    }
 }

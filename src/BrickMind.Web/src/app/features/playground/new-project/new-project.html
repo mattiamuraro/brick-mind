@@ -1,0 +1,58 @@
+<p class="back-link"><a routerLink="/playground">← Torna al Playground</a></p>
+
+<h1>Nuovo progetto</h1>
+<p class="page-subtitle">
+  Descrivi cosa vorresti costruire: il portale ti farà qualche domanda, poi ti proporrà una bozza da rifinire
+  insieme fino al progetto completo con pezzi e istruzioni.
+</p>
+
+<form class="panel" [formGroup]="form" (ngSubmit)="create()" novalidate>
+  <div class="form-field">
+    <label for="idea">La tua idea</label>
+    <textarea
+      id="idea"
+      rows="6"
+      formControlName="idea"
+      [attr.maxlength]="maxLength"
+      placeholder="es. Un faro su una scogliera, alto circa 30 cm, con la luce che si vede di notte"
+      aria-describedby="idea-hint"
+      [attr.aria-invalid]="showIdeaError()"
+    ></textarea>
+    <p id="idea-hint" [class]="showIdeaError() ? 'field-error' : 'field-hint'">
+      Racconta il soggetto, le dimensioni, lo stile e i colori che immagini: più dettagli dai, meno domande riceverai.
+    </p>
+  </div>
+
+  <fieldset class="parts-options">
+    <legend>Pezzi da usare</legend>
+    <label class="radio-option">
+      <input type="radio" formControlName="partsSource" value="any" />
+      <span>
+        <strong>Tutti i pezzi</strong>
+        <span class="option-hint">Il portale può usare qualunque pezzo: quelli che ti mancano andranno acquistati.</span>
+      </span>
+    </label>
+    <label class="radio-option">
+      <input type="radio" formControlName="partsSource" value="owned" />
+      <span>
+        <strong>Solo i miei pezzi</strong>
+        <span class="option-hint">Il progetto usa unicamente i pezzi dei set della tua collezione.</span>
+      </span>
+    </label>
+
+    @if (canChooseHighlight()) {
+      <label class="checkbox-field highlight-option">
+        <input type="checkbox" formControlName="highlightMissingParts" />
+        Evidenzia i pezzi che mi mancano
+      </label>
+    }
+  </fieldset>
+
+  @if (errorMessage(); as message) {
+    <p class="alert alert-error" role="alert">{{ message }}</p>
+  }
+
+  <button type="submit" class="btn btn-primary btn-inline" [disabled]="creating()">
+    {{ creating() ? 'Creazione del progetto…' : 'Inizia' }}
+  </button>
+</form>
