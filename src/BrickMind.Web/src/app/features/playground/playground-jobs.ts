@@ -4,6 +4,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
 
+import { AuthService } from '../../core/auth/auth.service';
 import { BrowserNotifications } from '../../core/notifications/browser-notifications';
 import { Toasts } from '../../core/notifications/toasts';
 import { JobKind, PlaygroundJobItem, PlaygroundJobList, isActiveJob } from './playground.models';
@@ -15,13 +16,22 @@ export const JOB_MAX_RETRY_DELAY_MS = 30_000;
 /** Segno davanti al titolo della scheda quando qualcosa è pronto mentre l'utente è altrove. */
 export const TITLE_MARK = '● ';
 
-/** Lavori attivi visti per ultimi: al prossimo accesso si avvisa di quelli terminati nel frattempo. */
+/**
+ * Lavori attivi visti per ultimi: al prossimo accesso si avvisa di quelli terminati nel frattempo.
+ * Sono legati all'utente (su un computer condiviso un altro utente non ne vede i titoli) e vengono
+ * cancellati alla fine della sessione.
+ */
 export const ACTIVE_JOBS_STORAGE_KEY = 'bm.playground.activeJobs';
 
 interface TrackedJob {
   projectId: string;
   title: string;
   kind: JobKind;
+}
+
+interface StoredJobs {
+  userId: string;
+  jobs: TrackedJob[];
 }
 
 const DONE: Record<JobKind, (title: string) => string> = {
@@ -50,6 +60,7 @@ export class PlaygroundJobs {
   private readonly router = inject(Router);
   private readonly toasts = inject(Toasts);
   private readonly notifications = inject(BrowserNotifications);
+  private readonly auth = inject(AuthService);
   private readonly document = inject(DOCUMENT);
   private readonly storage = this.document.defaultView?.localStorage;
 
@@ -103,6 +114,8 @@ export class PlaygroundJobs {
     this.items.set([]);
     this.known.clear();
     this.tracked.clear();
+    // Fine della sessione (logout o sessione scaduta): i titoli dei progetti non restano nel browser.
+    this.removeStoredJobs();
   }
 
   /**
@@ -195,9 +208,16 @@ export class PlaygroundJobs {
 
   private readStoredJobs(): Map<string, TrackedJob> {
     try {
-      const stored = JSON.parse(this.storage?.getItem(ACTIVE_JOBS_STORAGE_KEY) ?? '[]') as TrackedJob[];
+      const stored = JSON.parse(this.storage?.getItem(ACTIVE_JOBS_STORAGE_KEY) ?? 'null') as Partial<StoredJobs> | null;
+      const userId = this.auth.currentUser()?.id;
+      if (!stored || !userId || stored.userId !== userId) {
+        // Di un altro utente (o in un formato precedente): non si mostrano.
+        this.removeStoredJobs();
+        return new Map();
+      }
+
       return new Map(
-        (Array.isArray(stored) ? stored : [])
+        (Array.isArray(stored.jobs) ? stored.jobs : [])
           .filter((job) => typeof job?.projectId === 'string' && typeof job.title === 'string' && job.kind in DONE)
           .map((job) => [job.projectId, job]),
       );
@@ -207,14 +227,25 @@ export class PlaygroundJobs {
   }
 
   private storeJobs(): void {
+    const userId = this.auth.currentUser()?.id;
+    if (this.tracked.size === 0 || !userId) {
+      this.removeStoredJobs();
+      return;
+    }
+
     try {
-      if (this.tracked.size === 0) {
-        this.storage?.removeItem(ACTIVE_JOBS_STORAGE_KEY);
-      } else {
-        this.storage?.setItem(ACTIVE_JOBS_STORAGE_KEY, JSON.stringify([...this.tracked.values()]));
-      }
+      const stored: StoredJobs = { userId, jobs: [...this.tracked.values()] };
+      this.storage?.setItem(ACTIVE_JOBS_STORAGE_KEY, JSON.stringify(stored));
     } catch {
       // Archiviazione non disponibile (navigazione privata): si avvisa solo durante la sessione.
+    }
+  }
+
+  private removeStoredJobs(): void {
+    try {
+      this.storage?.removeItem(ACTIVE_JOBS_STORAGE_KEY);
+    } catch {
+      // Archiviazione non disponibile.
     }
   }
 }
