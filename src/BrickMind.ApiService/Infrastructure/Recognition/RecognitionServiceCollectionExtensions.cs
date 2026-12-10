@@ -1,7 +1,4 @@
-using System.ClientModel;
-using System.ClientModel.Primitives;
-using Microsoft.Extensions.AI;
-using OpenAI;
+using BrickMind.ApiService.Infrastructure.Ai;
 
 namespace BrickMind.ApiService.Infrastructure.Recognition;
 
@@ -29,11 +26,11 @@ public static class RecognitionServiceCollectionExtensions
                 break;
 
             case RecognitionProvider.Ollama or RecognitionProvider.OpenAI
-                when VisionModelConnection.TryParse(
+                when ModelConnection.TryParse(
                     configuration.GetConnectionString(RecognitionOptions.ConnectionStringName),
-                    options.Provider,
+                    options.Provider == RecognitionProvider.Ollama ? ModelServer.Ollama : ModelServer.OpenAI,
                     out var connection):
-                services.AddSingleton(CreateChatClient(connection, options.Timeout, TelemetrySourceName));
+                services.AddSingleton(ChatClientFactory.Create(connection, options.Timeout, TelemetrySourceName));
                 services.AddSingleton<ISetRecognizer, VisionSetRecognizer>();
                 if (options.WarmUp)
                 {
@@ -48,36 +45,5 @@ public static class RecognitionServiceCollectionExtensions
         }
 
         return services;
-    }
-
-    /// <summary>Client per un modello con API compatibile OpenAI (usato anche dal Playground).</summary>
-    /// <param name="transport">Trasporto HTTP alternativo (solo per i test).</param>
-    internal static IChatClient CreateChatClient(
-        VisionModelConnection connection,
-        TimeSpan timeout,
-        string telemetrySourceName,
-        PipelineTransport? transport = null)
-    {
-        // Il client OpenAI usa una propria pipeline HTTP (non l'HttpClientFactory), quindi non eredita
-        // i timeout brevi dello standard resilience handler: le inferenze locali possono durare decine di secondi.
-        var clientOptions = new OpenAIClientOptions { Endpoint = connection.Endpoint, NetworkTimeout = timeout };
-        if (transport is not null)
-        {
-            clientOptions.Transport = transport;
-        }
-
-        if (MaxTokensCompatibilityPolicy.IsNeededFor(connection.Endpoint))
-        {
-            clientOptions.AddPolicy(new MaxTokensCompatibilityPolicy(), PipelinePosition.PerCall);
-        }
-
-        var client = new OpenAIClient(new ApiKeyCredential(connection.Key ?? "unused"), clientOptions);
-
-        return client
-            .GetChatClient(connection.Model)
-            .AsIChatClient()
-            .AsBuilder()
-            .UseOpenTelemetry(sourceName: telemetrySourceName)
-            .Build();
     }
 }

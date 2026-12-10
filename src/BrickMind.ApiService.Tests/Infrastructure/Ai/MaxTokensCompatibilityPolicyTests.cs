@@ -1,11 +1,11 @@
 using System.ClientModel.Primitives;
 using System.Text;
 using System.Text.Json.Nodes;
-using BrickMind.ApiService.Infrastructure.Recognition;
+using BrickMind.ApiService.Infrastructure.Ai;
 using BrickMind.ApiService.Tests.TestDoubles;
 using Microsoft.Extensions.AI;
 
-namespace BrickMind.ApiService.Tests.Infrastructure.Recognition;
+namespace BrickMind.ApiService.Tests.Infrastructure.Ai;
 
 public class MaxTokensCompatibilityPolicyTests
 {
@@ -27,8 +27,8 @@ public class MaxTokensCompatibilityPolicyTests
                 Content = new StringContent(Completion, Encoding.UTF8, "application/json")
             };
         });
-        var chat = RecognitionServiceCollectionExtensions.CreateChatClient(
-            new VisionModelConnection(new Uri(endpoint), "m", null),
+        var chat = ChatClientFactory.Create(
+            new ModelConnection(new Uri(endpoint), "m", null),
             TimeSpan.FromSeconds(30),
             "test",
             new HttpClientPipelineTransport(new HttpClient(handler)));

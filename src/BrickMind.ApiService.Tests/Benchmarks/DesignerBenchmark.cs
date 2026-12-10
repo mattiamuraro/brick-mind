@@ -1,3 +1,4 @@
+using BrickMind.ApiService.Infrastructure.Ai;
 using System.Diagnostics;
 using System.Globalization;
 using System.Net;
@@ -6,7 +7,6 @@ using System.Text.Json;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Infrastructure.Playground.BuildEngine;
-using BrickMind.ApiService.Infrastructure.Recognition;
 using BrickMind.Data.Playground;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -57,8 +57,8 @@ public class DesignerBenchmark
         await EnsureReachableAsync(new Uri(new Uri(engineUrl), "health"), "motore di costruzione");
 
         var options = new PlaygroundOptions();
-        var chat = RecognitionServiceCollectionExtensions.CreateChatClient(
-            new VisionModelConnection(new Uri(new Uri(ollama), "v1"), model, null), options.Timeout, "BrickMind.Benchmark");
+        var chat = ChatClientFactory.Create(
+            new ModelConnection(new Uri(new Uri(ollama), "v1"), model, null), options.Timeout, "BrickMind.Benchmark");
         var designer = new LlmBuildDesigner(chat, Options.Create(options), NullLogger<LlmBuildDesigner>.Instance);
         var engine = new BuildEngineClient(
             new HttpClient { BaseAddress = new Uri(engineUrl), Timeout = TimeSpan.FromMinutes(2) },

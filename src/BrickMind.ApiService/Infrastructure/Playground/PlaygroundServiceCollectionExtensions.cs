@@ -1,5 +1,5 @@
 using BrickMind.ApiService.Infrastructure.Playground.BuildEngine;
-using BrickMind.ApiService.Infrastructure.Recognition;
+using BrickMind.ApiService.Infrastructure.Ai;
 using Microsoft.Extensions.Http.Resilience;
 using Polly;
 
@@ -45,13 +45,13 @@ public static class PlaygroundServiceCollectionExtensions
 
             // Stesso formato di connection string del modello vision (Endpoint/Model/Key, /v1 aggiunto per Ollama).
             case PlaygroundProvider.Ollama or PlaygroundProvider.OpenAI
-                when VisionModelConnection.TryParse(
+                when ModelConnection.TryParse(
                     configuration.GetConnectionString(PlaygroundOptions.ConnectionStringName),
-                    options.Provider == PlaygroundProvider.Ollama ? RecognitionProvider.Ollama : RecognitionProvider.OpenAI,
+                    options.Provider == PlaygroundProvider.Ollama ? ModelServer.Ollama : ModelServer.OpenAI,
                     out var connection):
                 services.AddKeyedSingleton(
                     PlaygroundOptions.ConnectionStringName,
-                    RecognitionServiceCollectionExtensions.CreateChatClient(connection, options.Timeout, TelemetrySourceName));
+                    ChatClientFactory.Create(connection, options.Timeout, TelemetrySourceName));
                 services.AddSingleton<IBuildDesigner, LlmBuildDesigner>();
                 break;
 
