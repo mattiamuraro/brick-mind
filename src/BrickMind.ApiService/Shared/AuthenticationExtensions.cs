@@ -1,4 +1,5 @@
 using BrickMind.ApiService.Domain.Users;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 
 namespace BrickMind.ApiService.Shared;
@@ -7,12 +8,22 @@ public static class AuthenticationExtensions
 {
     public const string AuthCookieName = "brickmind.auth";
 
+    /// <summary>Isola le chiavi di Data Protection: le istanze con lo stesso nome condividono i cookie.</summary>
+    public const string DataProtectionApplicationName = "BrickMind";
+
     /// <summary>
     /// ASP.NET Core Identity con cookie HttpOnly. La SPA Angular chiama l'API tramite
     /// il proxy di sviluppo (stessa origine), quindi non servono token in JavaScript.
     /// </summary>
     public static IServiceCollection AddCookieIdentity(this IServiceCollection services)
     {
+        // Le chiavi che cifrano il cookie stanno nel database: senza, a ogni riavvio del container
+        // (o su un'altra istanza dell'API) i cookie esistenti non sarebbero più validi.
+        services
+            .AddDataProtection()
+            .SetApplicationName(DataProtectionApplicationName)
+            .PersistKeysToDbContext<AppDbContext>();
+
         services
             .AddAuthentication(IdentityConstants.ApplicationScheme)
             .AddIdentityCookies();

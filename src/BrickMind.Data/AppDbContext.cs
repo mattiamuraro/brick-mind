@@ -1,6 +1,7 @@
 using BrickMind.Data.Playground;
 using BrickMind.Data.Sets;
 using BrickMind.Data.Users;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ namespace BrickMind.Data;
 /// Le migration vivono nell'assembly <c>BrickMind.MigrationService</c>.
 /// </summary>
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
-    : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options)
+    : IdentityDbContext<User, IdentityRole<Guid>, Guid>(options), IDataProtectionKeyContext
 {
     /// <summary>Nome della risorsa database nell'AppHost di Aspire.</summary>
     public const string ResourceName = "brickminddb";
@@ -25,6 +26,12 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<UserSet> UserSets => Set<UserSet>();
 
     public DbSet<PlaygroundProject> PlaygroundProjects => Set<PlaygroundProject>();
+
+    /// <summary>
+    /// Chiavi di ASP.NET Core Data Protection (cifrano il cookie di autenticazione): salvate nel database
+    /// sopravvivono ai riavvii e sono condivise tra più istanze dell'API.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
