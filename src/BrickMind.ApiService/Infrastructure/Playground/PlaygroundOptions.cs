@@ -34,6 +34,12 @@ public sealed class PlaygroundOptions
     /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>
+    /// Tempo massimo di ogni richiesta al motore di costruzione (costruzione, anteprima o disegno).
+    /// Allo scadere la richiesta non viene ripetuta.
+    /// </summary>
+    public TimeSpan BuildEngineTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
     /// <summary>Messaggi più recenti della conversazione inviati al modello.</summary>
     public int MaxHistoryMessages { get; set; } = 40;
 
