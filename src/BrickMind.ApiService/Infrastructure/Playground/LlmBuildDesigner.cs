@@ -70,12 +70,24 @@ public sealed class LlmBuildDesigner(
 
     internal const string ReplyPrompt =
         """
-        You are refining the idea with the user before designing it.
-        - Ask focused questions (at most 3 per message) about what is still unclear: purpose (display or play),
-          size or scale, style, colors, level of detail, part budget, special features or minifigures.
-        - Do not repeat questions the user already answered; keep the message short and friendly.
-        - When you have enough information for a first draft, set "readyForDraft" to true and tell the user
-          that you can generate the draft (the user will press "Genera bozza").
+        You are refining the idea with the user before designing it. Follow the NEXT STEP at the end.
+        - "brief": what the user has decided so far, updated with their last message. Fill a field only with
+          what the user said or explicitly accepted (a proposal of yours the user agreed to, e.g. "ok", "va bene",
+          counts as decided); use null or [] for what is still undecided. Never put your own suggestions in the
+          brief before the user accepts them: they go in "message".
+          "subject": what to build, in a few words. "size": approximate size, e.g. "alta circa 10 cm" or
+          "16 x 16 bottoncini". "colors": main colors (Rebrickable names). "purpose": display or play.
+          "style": e.g. realistic, cartoon, micro. "details": specific parts or features the user asked for
+          (max 8 short items).
+        - "message": short (2-4 sentences) and natural. Do not greet, praise the idea or restate the whole idea:
+          the user has already read your previous messages. Start directly with what is new, and never reuse
+          the opening of your previous message.
+        - Prefer concrete proposals to open questions: instead of "Che colori vuoi?" write "Pensavo a rosso e
+          bianco, ti va bene?". At most 2 questions per message, only about what is not in the brief.
+        - Purpose, style, part budget or minifigures are optional: ask about them only if they really change
+          this model, otherwise choose yourself.
+        - Set "readyForDraft" to true when a first draft can be designed, and then tell the user they can
+          press "Genera bozza".
         - "title" is a short name for the project (max 60 characters).
         - The engine can only build what the SCENE format below can describe. If the user asks for something it
           cannot represent (moving or working mechanisms, minifigures, transparent parts, curves or details
@@ -86,7 +98,7 @@ public sealed class LlmBuildDesigner(
           of the result. Include it as soon as the main shape and colors are clear (always when "readyForDraft"
           is true), updating the CURRENT 3D SKETCH if there is one. Keep it simple: at most 12 components.
           Set it to null while the idea is still too vague to draw.
-        Shape: {"message":"...","readyForDraft":false,"title":"...","draft":null,"sketch":null}
+        Shape: {"brief":{"subject":"...","size":null,"colors":[],"purpose":null,"style":null,"details":[]},"message":"...","readyForDraft":false,"title":"...","draft":null,"sketch":null}
         """ + SceneSection;
 
     internal const string RefinePrompt =
@@ -103,7 +115,8 @@ public sealed class LlmBuildDesigner(
         - When you change the draft, return in "sketch" the updated 3D sketch of the model (SCENE, format below),
           starting from the CURRENT 3D SKETCH and changing what the user asked; otherwise set "sketch" to null.
         Draft shape: {"title":"...","summary":"...","elements":[{"id":"body","description":"...","color":"Black"}],"features":["..."],"dimensions":"...","estimatedPartCount":350,"colors":["Red"]}
-        Shape: {"message":"...","readyForDraft":true,"title":"...","draft":null,"sketch":null}
+        - Set "brief" to null.
+        Shape: {"brief":null,"message":"...","readyForDraft":true,"title":"...","draft":null,"sketch":null}
         """ + SceneSection;
 
     internal const string DraftPrompt =
@@ -113,7 +126,7 @@ public sealed class LlmBuildDesigner(
         - "elements": the design sheet, i.e. every distinct part of the model the user expects (e.g. for a mug:
           body, rim, handle, logo). "id" is a short English identifier (lowercase, no spaces), "description" a
           short Italian description with shape and position, "color" its Rebrickable color.
-          Include every part and color the user asked for.
+          Include every part and color the user asked for (see USER DECISIONS, if present).
         - "features": the main design choices and details (max 8 short items). If part of the request can only
           be approximated with the SCENE format, add an item starting with "Approssimazione:" that says how.
         - "dimensions": approximate size in studs and centimeters.
@@ -256,6 +269,33 @@ public sealed class LlmBuildDesigner(
         AVAILABLE PARTS (partNumber | color | quantity | name):
         """;
 
+    /// <summary>Intestazione del riepilogo delle decisioni dell'utente nel prompt di sistema.</summary>
+    internal const string BriefHeading =
+        "USER DECISIONS (already decided: do not ask about them again, change them only if the user does):";
+
+    /// <summary>Prossimo passo dell'ideazione, in fondo al prompt di sistema: è ciò che il modello legge per ultimo.</summary>
+    internal const string ClarifyingStep =
+        """
+        NEXT STEP: still open: {0}. The user's last message may already answer some of them: check it first.
+        Ask only about what is still open, at most 2 questions, each with a concrete proposal the user can
+        simply confirm. Do not ask about anything in USER DECISIONS.
+        """;
+
+    internal const string EssentialsKnownStep =
+        """
+        NEXT STEP: subject, size and colors are decided. Do not ask new questions. If the last message adds or
+        changes something, acknowledge it in one sentence and update the brief. Set "readyForDraft" to true and
+        invite the user to press "Genera bozza"; you may suggest at most one optional improvement.
+        """;
+
+    internal const string WrapUpStep =
+        """
+        NEXT STEP: the conversation has gone on for a while. Do not ask more questions. Summarize in one or two
+        sentences what you understood, choose reasonable values yourself for what is still open ({0}) and say
+        which ones you chose. Set "readyForDraft" to true and invite the user to press "Genera bozza" or to
+        correct your choices.
+        """;
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         NumberHandling = JsonNumberHandling.AllowReadingFromString
@@ -271,6 +311,7 @@ public sealed class LlmBuildDesigner(
             refining ? RefinePrompt : ReplyPrompt,
             finalRequest: null,
             "designer_reply",
+            refining ? null : NextStep(request, _options),
             temperature: 0.7f,
             maxOutputTokens: 3000,
             cancellationToken);
@@ -298,13 +339,14 @@ public sealed class LlmBuildDesigner(
             refining || reply.ReadyForDraft == true,
             Clean(reply.Title),
             draft,
-            sketch);
+            sketch,
+            refining ? null : Normalize(reply.Brief));
     }
 
     public async Task<Result<DraftProposal>> DraftAsync(DesignRequest request, CancellationToken cancellationToken)
     {
         var payload = await AskAsync<DraftPayload>(
-            request, DraftPrompt, DraftRequest, "design_draft", temperature: 0.7f, maxOutputTokens: 3000, cancellationToken);
+            request, DraftPrompt, DraftRequest, "design_draft", nextStep: null, temperature: 0.7f, maxOutputTokens: 3000, cancellationToken);
         if (payload.IsFailure)
         {
             return payload.Error;
@@ -323,6 +365,7 @@ public sealed class LlmBuildDesigner(
             BuildPrompt,
             BuildRequest,
             "build_plan",
+            nextStep: null,
             temperature: 0.3f,
             maxOutputTokens: _options.MaxBuildOutputTokens,
             cancellationToken);
@@ -340,12 +383,13 @@ public sealed class LlmBuildDesigner(
         string taskPrompt,
         string? finalRequest,
         string schemaName,
+        string? nextStep,
         float temperature,
         int maxOutputTokens,
         CancellationToken cancellationToken)
         where T : class
     {
-        var messages = BuildMessages(request, taskPrompt, _options, finalRequest);
+        var messages = BuildMessages(request, taskPrompt, _options, finalRequest, nextStep);
         var chatOptions = new ChatOptions
         {
             Temperature = temperature,
@@ -416,11 +460,13 @@ public sealed class LlmBuildDesigner(
     /// <param name="finalRequest">
     /// Richiesta aggiunta come ultimo messaggio utente se la conversazione termina con un messaggio del portale.
     /// </param>
+    /// <param name="nextStep">Prossimo passo dell'ideazione (<see cref="NextStep"/>), in fondo al prompt di sistema.</param>
     internal static List<ChatMessage> BuildMessages(
         DesignRequest request,
         string taskPrompt,
         PlaygroundOptions options,
-        string? finalRequest = null)
+        string? finalRequest = null,
+        string? nextStep = null)
     {
         var system = new StringBuilder(BasePrompt).AppendLine().AppendLine(taskPrompt);
 
@@ -450,6 +496,16 @@ public sealed class LlmBuildDesigner(
             }
         }
 
+        if (request.CurrentDraft is null && request.Brief is { IsEmpty: false } brief)
+        {
+            system.AppendLine().AppendLine(BriefHeading).Append(PromptBrief(brief));
+        }
+
+        if (!string.IsNullOrWhiteSpace(nextStep))
+        {
+            system.AppendLine().AppendLine(nextStep.Trim());
+        }
+
         List<ChatMessage> messages = [new(ChatRole.System, system.ToString().TrimEnd())];
         messages.AddRange(request.Conversation
             .TakeLast(Math.Max(1, options.MaxHistoryMessages))
@@ -467,6 +523,61 @@ public sealed class LlmBuildDesigner(
         }
 
         return messages;
+    }
+
+    /// <summary>
+    /// Prossimo passo dell'ideazione, secondo la fase della conversazione: chiedere solo ciò che manca,
+    /// smettere di fare domande quando l'essenziale è deciso, oppure concludere con valori predefiniti.
+    /// </summary>
+    internal static string NextStep(DesignRequest request, PlaygroundOptions options)
+    {
+        var brief = request.Brief ?? new DesignBrief();
+        var open = string.Join(", ", brief.MissingEssentials);
+        return Ideation.Stage(brief, request.UserMessages, options.WrapUpAfterUserMessages) switch
+        {
+            IdeationStage.EssentialsKnown => EssentialsKnownStep,
+            IdeationStage.WrapUp => string.Format(System.Globalization.CultureInfo.InvariantCulture, WrapUpStep, open),
+            _ => string.Format(System.Globalization.CultureInfo.InvariantCulture, ClarifyingStep, open)
+        };
+    }
+
+    /// <summary>Riepilogo compatto per il prompt: solo ciò che è deciso.</summary>
+    internal static string PromptBrief(DesignBrief brief)
+    {
+        var text = new StringBuilder();
+        Line("subject", brief.Subject);
+        Line("size", brief.Size);
+        Line("colors", brief.Colors is { Count: > 0 } colors ? string.Join(", ", colors) : null);
+        Line("purpose", brief.Purpose);
+        Line("style", brief.Style);
+        Line("details", brief.Details is { Count: > 0 } details ? string.Join("; ", details) : null);
+        return text.ToString();
+
+        void Line(string name, string? value)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                text.Append("- ").Append(name).Append(": ").AppendLine(value.Trim());
+            }
+        }
+    }
+
+    /// <summary>Riepilogo della risposta, ripulito; <c>null</c> se il modello non ha deciso nulla.</summary>
+    internal static DesignBrief? Normalize(BriefPayload? payload)
+    {
+        if (payload is null)
+        {
+            return null;
+        }
+
+        var brief = new DesignBrief(
+            Clean(payload.Subject),
+            Clean(payload.Size),
+            CleanList(payload.Colors).Take(DesignBrief.MaxListItems).ToList(),
+            Clean(payload.Purpose),
+            Clean(payload.Style),
+            CleanList(payload.Details).Take(DesignBrief.MaxListItems).ToList());
+        return brief.IsEmpty ? null : brief;
     }
 
     /// <summary>
@@ -967,12 +1078,23 @@ public sealed class LlmBuildDesigner(
     // Attenzione: Ollama riordina le proprietà dello schema in ordine alfabetico, ed è in quell'ordine che il
     // modello le scrive.
 
+    // "brief" precede "message" anche nell'ordine alfabetico di Ollama: il modello aggiorna prima ciò che sa e poi
+    // scrive il messaggio, che così chiede solo ciò che manca.
     internal sealed record ReplyPayload(
         [property: MaxLength(2000)] string? Message,
         bool? ReadyForDraft,
         [property: MaxLength(80)] string? Title,
         DraftPayload? Draft,
-        ScenePayload? Sketch = null);
+        ScenePayload? Sketch = null,
+        BriefPayload? Brief = null);
+
+    internal sealed record BriefPayload(
+        [property: MaxLength(120)] string? Subject,
+        [property: MaxLength(120)] string? Size,
+        IReadOnlyList<string?>? Colors,
+        [property: MaxLength(80)] string? Purpose,
+        [property: MaxLength(80)] string? Style,
+        IReadOnlyList<string?>? Details);
 
     internal sealed record DraftPayload(
         [property: MaxLength(80)] string? Title,

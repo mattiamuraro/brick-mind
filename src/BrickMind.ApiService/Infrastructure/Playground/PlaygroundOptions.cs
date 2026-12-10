@@ -37,6 +37,13 @@ public sealed class PlaygroundOptions
     /// <summary>Messaggi più recenti della conversazione inviati al modello.</summary>
     public int MaxHistoryMessages { get; set; } = 40;
 
+    /// <summary>
+    /// Messaggi dell'utente (compresa l'idea iniziale) dopo i quali, se mancano ancora elementi indispensabili
+    /// alla bozza, il portale smette di fare domande: riassume, propone valori ragionevoli per ciò che manca
+    /// e invita a generare la bozza. L'utente può comunque continuare a scrivere.
+    /// </summary>
+    public int WrapUpAfterUserMessages { get; set; } = 4;
+
     /// <summary>Righe di inventario (pezzo + colore) inviate al modello con il vincolo "solo pezzi propri".</summary>
     public int MaxInventoryLines { get; set; } = 400;
 

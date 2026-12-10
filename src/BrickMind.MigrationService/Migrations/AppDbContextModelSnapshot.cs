@@ -59,6 +59,9 @@ namespace BrickMind.MigrationService.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BriefJson")
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("BuildJson")
                         .HasColumnType("nvarchar(max)");
 

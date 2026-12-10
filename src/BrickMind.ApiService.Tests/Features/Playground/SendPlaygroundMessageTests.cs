@@ -88,6 +88,57 @@ public class SendPlaygroundMessageTests : PlaygroundTestContext
     }
 
     [Test]
+    public async Task Brief_IsMergedSavedAndSentBackToTheDesigner()
+    {
+        var project = await AddProjectAsync();
+        Designer.Replies.Enqueue(new DesignerReply("Rosso e bianco?", false, null, null, Brief: new DesignBrief("Faro", "alto 30 cm")));
+        Designer.Replies.Enqueue(new DesignerReply("Che stile?", false, null, null, Brief: new DesignBrief(Style: "cartoon")));
+
+        var first = await HandleAsync(project.Id, "Alto 30 cm");
+        await HandleAsync(project.Id, "Non so");
+        await HandleAsync(project.Id, "Ok");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Value.IsReadyForDraft, Is.False, "mancano i colori");
+            Assert.That(Designer.Requests[0].Brief, Is.Null);
+            Assert.That(Designer.Requests[1].Brief, Is.EqualTo(new DesignBrief("Faro", "alto 30 cm")));
+            Assert.That(Designer.Requests[2].Brief, Is.EqualTo(new DesignBrief("Faro", "alto 30 cm", Style: "cartoon")),
+                "i campi non restituiti dal portale restano decisi");
+        });
+    }
+
+    [Test]
+    public async Task Brief_WithTheEssentials_ProposesTheDraftEvenIfTheModelKeepsAsking()
+    {
+        var project = await AddProjectAsync();
+        Designer.Replies.Enqueue(new DesignerReply(
+            "Vuoi anche un molo?", false, null, null, Brief: new DesignBrief("Faro", "alto 30 cm", ["Red", "White"])));
+
+        var result = await HandleAsync(project.Id, "Alto 30 cm, rosso e bianco");
+
+        Assert.That(result.Value.IsReadyForDraft, Is.True);
+    }
+
+    [Test]
+    public async Task LongConversationWithoutEssentials_ProposesTheDraftButKeepsTheChatOpen()
+    {
+        // L'idea iniziale è il primo messaggio dell'utente: con il quarto si propone di concludere.
+        var project = await AddProjectAsync();
+
+        await HandleAsync(project.Id, "Non saprei");
+        var third = await HandleAsync(project.Id, "Boh");
+        var fourth = await HandleAsync(project.Id, "Decidi tu");
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(third.Value.IsReadyForDraft, Is.False);
+            Assert.That(fourth.Value.IsReadyForDraft, Is.True);
+            Assert.That(fourth.Value.CanSendMessages, Is.True);
+        });
+    }
+
+    [Test]
     public async Task Draft_RefinementUpdatesDraftAndVersion()
     {
         var project = await AddProjectAsync(WithDraft);

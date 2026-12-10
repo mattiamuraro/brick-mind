@@ -155,7 +155,19 @@ public static class RunPlaygroundJob
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
             project.AddMessage(PlaygroundMessageRole.Assistant, reply.Value.Message, now);
-            project.ApplyReply(reply.Value.ReadyForDraft, reply.Value.Title, now);
+
+            // La bozza si può generare quando lo ritiene il portale o quando lo dice il riepilogo (elementi
+            // indispensabili decisi, o conversazione abbastanza lunga da usare valori predefiniti): un modello
+            // piccolo da solo tende a continuare con le domande.
+            var ready = reply.Value.ReadyForDraft;
+            if (request.CurrentDraft is null)
+            {
+                var brief = PlaygroundProjects.ApplyBrief(project, request.Brief, reply.Value.Brief, now);
+                ready |= Ideation.Stage(brief, request.UserMessages, options.Value.WrapUpAfterUserMessages)
+                         != IdeationStage.Clarifying;
+            }
+
+            project.ApplyReply(ready, reply.Value.Title, now);
             PlaygroundProjects.ApplySketch(project, reply.Value.Sketch, now);
 
             if (reply.Value.Draft is { } draft)

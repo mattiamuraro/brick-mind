@@ -346,7 +346,22 @@ internal static class PlaygroundProjects
                 .ToList(),
             DesignJson.Deserialize<DesignDraft>(project.DraftJson),
             available,
-            Sketch: DesignJson.Deserialize<BuildScene>(project.PreviewSceneJson));
+            Sketch: DesignJson.Deserialize<BuildScene>(project.PreviewSceneJson),
+            Brief: DesignJson.Deserialize<DesignBrief>(project.BriefJson));
+    }
+
+    /// <summary>
+    /// Unisce al riepilogo corrente l'aggiornamento del portale e lo salva sul progetto; restituisce il risultato.
+    /// </summary>
+    public static DesignBrief ApplyBrief(PlaygroundProject project, DesignBrief? current, DesignBrief? update, DateTime nowUtc)
+    {
+        var merged = (current ?? new DesignBrief()).Merge(update);
+        if (!merged.IsEmpty && merged != current)
+        {
+            project.SetBrief(DesignJson.Serialize(merged), nowUtc);
+        }
+
+        return merged;
     }
 
     /// <summary>Salva il nuovo schizzo del progettista come anteprima; senza schizzo resta il precedente.</summary>

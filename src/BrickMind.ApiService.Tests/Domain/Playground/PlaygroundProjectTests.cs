@@ -32,6 +32,25 @@ public class PlaygroundProjectTests
     }
 
     [Test]
+    public void SetBrief_SavesTheBriefUntilTheProjectIsCompleted()
+    {
+        var project = NewProject();
+
+        project.SetBrief("{\"subject\":\"Faro\"}", Later);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(project.BriefJson, Is.EqualTo("{\"subject\":\"Faro\"}"));
+            Assert.That(project.UpdatedAtUtc, Is.EqualTo(Later));
+            Assert.That(() => project.SetBrief(" ", Later), Throws.ArgumentException);
+        });
+
+        project.SetDraft("{}", "Faro", 10, null, Later);
+        project.Complete("{}", "Faro", 10, null, Later);
+        Assert.That(() => project.SetBrief("{}", Later), Throws.InvalidOperationException);
+    }
+
+    [Test]
     public void Rename_TrimsAndTruncates()
     {
         var project = NewProject();
