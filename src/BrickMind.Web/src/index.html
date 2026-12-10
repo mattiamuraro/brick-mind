@@ -2,6 +2,15 @@
 <html lang="it">
 <head>
   <meta charset="utf-8">
+  <!--
+    Content Security Policy (risorse diverse dagli script). Gli script sono regolati dalla policy generata
+    da Angular in build (angular.json, "security.autoCsp": hash degli script inline): le due policy valgono
+    insieme, quindi qui niente default-src/script-src. Immagini da qualunque origine HTTPS: le foto dei set
+    arrivano dai CDN dei cataloghi (Rebrickable, Brickset...). frame-ancestors non è supportato nei meta:
+    va impostato come header dal server che pubblica il sito.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="base-uri 'self'; object-src 'none'; form-action 'self'; frame-src 'none'; connect-src 'self'; img-src 'self' data: blob: https:; media-src 'self' blob:; font-src 'self' data:; style-src 'self' 'unsafe-inline'; worker-src 'self' blob:; manifest-src 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>BrickMind</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
