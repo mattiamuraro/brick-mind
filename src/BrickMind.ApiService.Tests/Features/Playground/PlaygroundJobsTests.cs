@@ -263,7 +263,9 @@ public class PlaygroundJobsTests : PlaygroundTestContext
         // Il primo cambiamento è l'inizio del lavoro: chi attende viene svegliato subito.
         await RunJobAsync(project.Id);
         var next = await waiting.WaitAsync(TimeSpan.FromSeconds(5));
-        var done = await ListAsync(next.Version).WaitAsync(TimeSpan.FromSeconds(5));
+        // Chi attende può rileggere lo stato quando il lavoro (velocissimo nei test) è già concluso:
+        // in quel caso la risposta è già quella finale e un'altra attesa durerebbe fino alla scadenza.
+        var done = next.Items.Count == 0 ? next : await ListAsync(next.Version).WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Multiple(() =>
         {
