@@ -46,13 +46,14 @@ ng test
 
 ## Running end-to-end tests
 
-For end-to-end (e2e) testing, run:
+End-to-end and accessibility tests use [Playwright](https://playwright.dev/) with
+[axe-core](https://github.com/dequelabs/axe-core) (WCAG 2.1 A/AA). The API is mocked in the browser
+(`e2e/support/api.ts`), so neither the backend nor Docker is needed: Playwright starts `ng serve` on port 4300.
 
 ```bash
-ng e2e
+npx playwright install chromium   # first time only
+npm run e2e
 ```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
 
 ## Additional Resources
 
