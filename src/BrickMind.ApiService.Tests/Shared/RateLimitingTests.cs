@@ -50,4 +50,38 @@ public class RateLimitingTests
             Assert.That(options.PlaygroundPermitLimit, Is.GreaterThan(0));
         });
     }
+
+    [TestCase("203.0.113.7", "203.0.113.7")]
+    [TestCase("127.0.0.1", "198.51.100.1")]
+    [TestCase("172.18.0.5", "198.51.100.1")]
+    public async Task ForwardedFor_IsTrustedOnlyFromKnownProxies(string remote, string expected)
+    {
+        var options = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+        RateLimitingExtensions.ConfigureForwardedHeaders(options, new RateLimitingOptions());
+        string? seen = null;
+        var middleware = new Microsoft.AspNetCore.HttpOverrides.ForwardedHeadersMiddleware(
+            context =>
+            {
+                seen = context.Connection.RemoteIpAddress?.ToString();
+                return Task.CompletedTask;
+            },
+            Microsoft.Extensions.Logging.Abstractions.NullLoggerFactory.Instance,
+            Microsoft.Extensions.Options.Options.Create(options));
+        var context = new DefaultHttpContext();
+        context.Connection.RemoteIpAddress = IPAddress.Parse(remote);
+        context.Request.Headers["X-Forwarded-For"] = "198.51.100.1";
+
+        await middleware.Invoke(context);
+
+        Assert.That(seen, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void ForwardedFor_ConfiguredNetworksReplaceTheDefaults()
+    {
+        var options = new Microsoft.AspNetCore.Builder.ForwardedHeadersOptions();
+        RateLimitingExtensions.ConfigureForwardedHeaders(options, new RateLimitingOptions { TrustedProxyNetworks = ["10.1.0.0/16"] });
+
+        Assert.That(options.KnownIPNetworks, Is.EqualTo(new[] { System.Net.IPNetwork.Parse("10.1.0.0/16") }));
+    }
 }

@@ -39,10 +39,44 @@ public sealed class RateLimitingOptions
     public int PlaygroundPermitLimit { get; set; } = 20;
 
     public TimeSpan PlaygroundWindow { get; set; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
+    /// Reti (CIDR) dei proxy di cui si accetta <c>X-Forwarded-For</c>; vuoto = <see cref="DefaultTrustedProxyNetworks"/>.
+    /// Da un indirizzo fuori da queste reti l'intestazione viene ignorata: un client non può fingersi un altro IP
+    /// per aggirare i limiti.
+    /// </summary>
+    public string[]? TrustedProxyNetworks { get; set; }
+
+    /// <summary>
+    /// Loopback (proxy del dev server Angular) e reti private (proxy YARP del frontend nella rete dei container).
+    /// </summary>
+    public static readonly string[] DefaultTrustedProxyNetworks =
+        ["127.0.0.0/8", "::1/128", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"];
 }
 
 public static class RateLimitingExtensions
 {
+    /// <summary>
+    /// Il frontend inoltra /api all'API attraverso un proxy (dev server Angular o YARP), che scrive in
+    /// X-Forwarded-For l'indirizzo reale del client: senza, tutti gli utenti avrebbero l'IP del proxy e
+    /// condividerebbero lo stesso limite. Si considera solo l'ultimo valore e solo se arriva da un proxy fidato.
+    /// </summary>
+    internal static void ConfigureForwardedHeaders(ForwardedHeadersOptions forwarded, RateLimitingOptions options)
+    {
+        forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+        forwarded.ForwardLimit = 1;
+        forwarded.KnownProxies.Clear();
+        forwarded.KnownIPNetworks.Clear();
+
+        var networks = options.TrustedProxyNetworks is { Length: > 0 } configured
+            ? configured
+            : RateLimitingOptions.DefaultTrustedProxyNetworks;
+        foreach (var network in networks)
+        {
+            forwarded.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
+        }
+    }
+
     internal const string RejectedDetail =
         "Hai fatto troppe richieste in poco tempo. Attendi qualche istante e riprova.";
 
@@ -55,16 +89,7 @@ public static class RateLimitingExtensions
         var options = configuration.GetSection(RateLimitingOptions.SectionName).Get<RateLimitingOptions>()
                       ?? new RateLimitingOptions();
 
-        // In publish l'API è raggiungibile solo attraverso il proxy del frontend (YARP), che sostituisce
-        // X-Forwarded-For con l'indirizzo reale del client: senza, tutti gli utenti avrebbero l'IP del proxy
-        // e condividerebbero lo stesso limite. Si considera solo l'ultimo valore (quello scritto dal proxy).
-        services.Configure<ForwardedHeadersOptions>(forwarded =>
-        {
-            forwarded.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-            forwarded.ForwardLimit = 1;
-            forwarded.KnownIPNetworks.Clear();
-            forwarded.KnownProxies.Clear();
-        });
+        services.Configure<ForwardedHeadersOptions>(forwarded => ConfigureForwardedHeaders(forwarded, options));
 
         services.AddRateLimiter(limiter =>
         {
