@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
 using FluentValidation;
@@ -54,6 +53,7 @@ public static class ListPlaygroundProjects
         int PartCount,
         int DraftVersion,
         int PreviewVersion,
+        int BuildVersion,
         string? CoverColorRgb,
         bool UseOwnedPartsOnly,
         JobSummary? Job,
@@ -108,6 +108,7 @@ public static class ListPlaygroundProjects
                     p.PartCount,
                     p.DraftVersion,
                     p.PreviewVersion,
+                    p.BuildVersion,
                     p.CoverColorRgb,
                     p.UseOwnedPartsOnly,
                     p.JobKind,
@@ -125,6 +126,7 @@ public static class ListPlaygroundProjects
                     p.PartCount,
                     p.DraftVersion,
                     p.PreviewVersion,
+                    p.BuildVersion,
                     p.CoverColorRgb,
                     p.UseOwnedPartsOnly,
                     PlaygroundJobs.StateToApi(p.JobState) is { } state
@@ -180,20 +182,13 @@ public static class ListPlaygroundProjects
         {
             app.MapGet("playground/projects", async (
                     [AsParameters] Filter filter,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, filter, ct);
 
-                    var result = await handler.HandleAsync(userId, filter, ct);
-
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
                 .WithName("ListPlaygroundProjects")

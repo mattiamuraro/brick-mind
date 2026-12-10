@@ -24,7 +24,7 @@ public class RunPlaygroundJobBuildTests : PlaygroundTestContext
     {
         await using (var context = Database.CreateContext())
         {
-            var requested = await new GeneratePlaygroundBuild.Handler(context, Queue, Inventory(context), Clock)
+            var requested = await new GeneratePlaygroundBuild.Handler(context, Queue, Inventory(context), Clock, JobOptions)
                 .HandleAsync(UserId, id, CancellationToken.None);
             if (requested.IsFailure)
             {
@@ -337,7 +337,7 @@ public class RunPlaygroundJobBuildTests : PlaygroundTestContext
             Assert.That(saved.JobState, Is.EqualTo(PlaygroundJobState.Failed));
         });
 
-        var retried = await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock)
+        var retried = await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock, JobOptions)
             .HandleAsync(UserId, project.Id, CancellationToken.None);
         Assert.That(retried.Value.Job!.State, Is.EqualTo("queued"));
     }
@@ -363,7 +363,7 @@ public class RunPlaygroundJobBuildTests : PlaygroundTestContext
         Clock.Advance(TimeSpan.FromMinutes(1));
 
         await using var context = Database.CreateContext();
-        var handler = new GeneratePlaygroundBuild.Handler(context, Queue, Inventory(context), Clock);
+        var handler = new GeneratePlaygroundBuild.Handler(context, Queue, Inventory(context), Clock, JobOptions);
         var first = await handler.HandleAsync(UserId, project.Id, CancellationToken.None);
         var second = await handler.HandleAsync(UserId, project.Id, CancellationToken.None);
 

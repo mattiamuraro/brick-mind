@@ -93,11 +93,10 @@ public static class GetSetPriceComparison
                 {
                     var result = await handler.HandleAsync(new Query(setNumber), ct);
 
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Catalog)
                 .WithName("GetSetPriceComparison")
                 .WithTags("Catalog")
                 .Produces<Response>()

@@ -542,6 +542,109 @@ public class LlmBuildDesignerTests
     }
 
     [Test]
+    public async Task Reply_ParsesAndCleansTheBrief()
+    {
+        var chat = new ScriptedChatClient(
+            """
+            {"brief":{"subject":" Faro ","size":"alto 30 cm","colors":["Red"," ","red","White"],"purpose":"",
+            "style":null,"details":["lanterna nera"]},"message":"Rosso e bianco?","readyForDraft":false}
+            """);
+
+        var result = await Create(chat).ReplyAsync(Conversation, CancellationToken.None);
+
+        var brief = result.Value.Brief!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(brief.Subject, Is.EqualTo("Faro"));
+            Assert.That(brief.Size, Is.EqualTo("alto 30 cm"));
+            Assert.That(brief.Colors, Is.EqualTo(new[] { "Red", "White" }));
+            Assert.That(brief.Purpose, Is.Null);
+            Assert.That(brief.Style, Is.Null);
+            Assert.That(brief.Details, Is.EqualTo(new[] { "lanterna nera" }));
+        });
+    }
+
+    [Test]
+    public async Task Reply_WithEmptyBrief_ReturnsNoBrief()
+    {
+        var chat = new ScriptedChatClient("""{"brief":{"subject":" ","colors":[]},"message":"Cosa costruiamo?"}""");
+
+        var result = await Create(chat).ReplyAsync(Conversation, CancellationToken.None);
+
+        Assert.That(result.Value.Brief, Is.Null);
+    }
+
+    [Test]
+    public async Task Reply_SendsTheBriefAndEndsTheSystemPromptWithTheNextStep()
+    {
+        var chat = new ScriptedChatClient("""{"message":"Rosso e bianco, ti va bene?"}""");
+        var request = Conversation with { Brief = new DesignBrief("Faro", "alto 30 cm", Details: ["lanterna"]) };
+
+        await Create(chat).ReplyAsync(request, CancellationToken.None);
+
+        var system = chat.Messages[0].Text;
+        Assert.Multiple(() =>
+        {
+            Assert.That(system, Does.Contain(LlmBuildDesigner.BriefHeading));
+            Assert.That(system, Does.Contain("- subject: Faro"));
+            Assert.That(system, Does.Contain("- size: alto 30 cm"));
+            Assert.That(system, Does.Contain("- details: lanterna"));
+            Assert.That(system, Does.Not.Contain("- colors:"), "solo ciò che è deciso");
+            Assert.That(system, Does.Contain("NEXT STEP: still open: colors."));
+            Assert.That(system.TrimEnd(), Does.EndWith("Do not ask about anything in USER DECISIONS."));
+        });
+    }
+
+    [Test]
+    public async Task Reply_WhileRefining_HasNoBriefNorNextStep()
+    {
+        var chat = new ScriptedChatClient(
+            """{"brief":{"subject":"Faro","size":"10 cm","colors":["Red"]},"message":"Fatto.","draft":null}""");
+        var request = Conversation with { CurrentDraft = Draft, Brief = new DesignBrief("Faro") };
+
+        var result = await Create(chat).ReplyAsync(request, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Value.Brief, Is.Null);
+            Assert.That(chat.Messages[0].Text, Does.Not.Contain(LlmBuildDesigner.BriefHeading));
+            Assert.That(chat.Messages[0].Text, Does.Not.Contain("NEXT STEP"));
+        });
+    }
+
+    [Test]
+    public void NextStep_FollowsTheIdeationStage()
+    {
+        var options = new PlaygroundOptions { WrapUpAfterUserMessages = 2 };
+        var essentials = Conversation with { Brief = new DesignBrief("Faro", "30 cm", ["Red"]) };
+        var unclear = Conversation with { Brief = new DesignBrief("Faro") };
+        var first = Conversation with { Conversation = [Conversation.Conversation[0]] };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(LlmBuildDesigner.NextStep(essentials, options), Is.EqualTo(LlmBuildDesigner.EssentialsKnownStep));
+            Assert.That(LlmBuildDesigner.NextStep(unclear, options), Does.Contain("gone on for a while").And.Contain("(size, colors)"));
+            Assert.That(LlmBuildDesigner.NextStep(first, options), Does.StartWith("NEXT STEP: still open: subject, size, colors."));
+        });
+    }
+
+    [Test]
+    public async Task Draft_UsesTheBriefWithoutNextStep()
+    {
+        var chat = new ScriptedChatClient("""{"title":"Faro","summary":"Un faro."}""");
+        var request = Conversation with { Brief = new DesignBrief("Faro", Colors: ["Red"]) };
+
+        await Create(chat).DraftAsync(request, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(chat.Messages[0].Text, Does.Contain(LlmBuildDesigner.BriefHeading));
+            Assert.That(chat.Messages[0].Text, Does.Contain("- colors: Red"));
+            Assert.That(chat.Messages[0].Text, Does.Not.Contain("NEXT STEP"));
+        });
+    }
+
+    [Test]
     public async Task Draft_WithoutSummary_IsInvalid()
     {
         var result = await Create(new ScriptedChatClient("""{"title":"Faro"}""")).DraftAsync(Conversation, CancellationToken.None);

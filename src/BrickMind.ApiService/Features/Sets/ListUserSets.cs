@@ -171,20 +171,13 @@ public static class ListUserSets
         {
             app.MapGet("sets", async (
                     [AsParameters] Filter filter,
-                    System.Security.Claims.ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, filter, ct);
 
-                    var result = await handler.HandleAsync(userId, filter, ct);
-
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
                 .WithName("ListUserSets")

@@ -23,9 +23,7 @@ public static class Logout
                 {
                     var result = await handler.HandleAsync();
 
-                    return result.IsSuccess
-                        ? Results.NoContent()
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(Results.NoContent);
                 })
                 .RequireAuthorization()
                 .WithName("Logout")

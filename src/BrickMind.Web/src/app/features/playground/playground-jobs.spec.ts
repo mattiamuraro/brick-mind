@@ -4,6 +4,8 @@ import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 
+import { AuthService } from '../../core/auth/auth.service';
+import { CurrentUser } from '../../core/auth/auth.models';
 import { BrowserNotifications } from '../../core/notifications/browser-notifications';
 import { Toasts } from '../../core/notifications/toasts';
 import { ACTIVE_JOBS_STORAGE_KEY, JOB_RETRY_DELAY_MS, PlaygroundJobs, TITLE_MARK } from './playground-jobs';
@@ -16,6 +18,10 @@ describe('PlaygroundJobs', () => {
   let jobs: PlaygroundJobs;
   let http: HttpTestingController;
   let toasts: Toasts;
+  const currentUser = signal<CurrentUser | null>({ id: 'u1', email: 'mario@example.com', displayName: 'Mario' });
+
+  const store = (userId: string, jobs = [{ projectId: 'p1', title: 'Faro', kind: 'build' }]) =>
+    localStorage.setItem(ACTIVE_JOBS_STORAGE_KEY, JSON.stringify({ userId, jobs }));
   let notifications: {
     enabled: ReturnType<typeof signal<boolean>>;
     isPageHidden: ReturnType<typeof vi.fn>;
@@ -52,6 +58,7 @@ describe('PlaygroundJobs', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: BrowserNotifications, useValue: notifications },
+        { provide: AuthService, useValue: { currentUser } },
       ],
     });
     jobs = TestBed.inject(PlaygroundJobs);
@@ -159,12 +166,43 @@ describe('PlaygroundJobs', () => {
   });
 
   it("al rientro avvisa dei lavori terminati mentre l'app era chiusa", () => {
-    localStorage.setItem(ACTIVE_JOBS_STORAGE_KEY, JSON.stringify([{ projectId: 'p1', title: 'Faro', kind: 'build' }]));
+    store('u1');
     jobs.start();
 
     respond([]);
 
     expect(toasts.toasts()[0].message).toBe('Il progetto completo «Faro» è pronto.');
+    expect(localStorage.getItem(ACTIVE_JOBS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("i lavori salvati da un altro utente non vengono mostrati e sono cancellati", () => {
+    store('altro-utente');
+    jobs.start();
+
+    respond([]);
+
+    expect(toasts.toasts()).toEqual([]);
+    expect(localStorage.getItem(ACTIVE_JOBS_STORAGE_KEY)).toBeNull();
+  });
+
+  it("salva i lavori attivi insieme all'utente", () => {
+    jobs.start();
+    respond([item()]);
+
+    expect(JSON.parse(localStorage.getItem(ACTIVE_JOBS_STORAGE_KEY)!)).toEqual({
+      userId: 'u1',
+      jobs: [{ projectId: 'p1', title: 'Faro', kind: 'build' }],
+    });
+    pending(); // il controllo resta in ascolto
+  });
+
+  it('alla fine della sessione cancella i lavori salvati', () => {
+    jobs.start();
+    respond([item()]);
+    pending();
+
+    jobs.stop();
+
     expect(localStorage.getItem(ACTIVE_JOBS_STORAGE_KEY)).toBeNull();
   });
 

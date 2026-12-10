@@ -25,6 +25,7 @@ export function draft(overrides: Partial<DesignDraft> = {}): DesignDraft {
 
 export function build(overrides: Partial<Build> = {}): Build {
   return {
+    version: 1,
     title: 'Faro sulla scogliera',
     description: 'Progetto completo del faro.',
     dimensions: 'circa 16 x 16 bottoncini',
@@ -164,6 +165,7 @@ export function projectListItem(overrides: Partial<PlaygroundProjectListItem> = 
     partCount: 350,
     draftVersion: 1,
     previewVersion: 0,
+    buildVersion: 0,
     coverColorRgb: 'C91A09',
     useOwnedPartsOnly: false,
     job: null,

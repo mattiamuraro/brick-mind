@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Sets;
 using BrickMind.ApiService.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -30,18 +29,11 @@ public static class GetUserSet
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
-            app.MapGet("sets/{id:guid}", async (Guid id, ClaimsPrincipal principal, Handler handler, CancellationToken ct) =>
+            app.MapGet("sets/{id:guid}", async (Guid id, CurrentUser user, Handler handler, CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(new Query(user.Id, id), ct);
 
-                    var result = await handler.HandleAsync(new Query(userId, id), ct);
-
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
                 .WithName("GetUserSet")

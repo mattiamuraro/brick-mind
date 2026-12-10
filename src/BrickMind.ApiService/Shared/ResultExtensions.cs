@@ -2,6 +2,14 @@ namespace BrickMind.ApiService.Shared;
 
 public static class ResultExtensions
 {
+    /// <summary>Risposta dell'endpoint: <paramref name="onSuccess"/> se il risultato è positivo, altrimenti ProblemDetails.</summary>
+    public static IResult ToHttpResult(this Result result, Func<IResult> onSuccess) =>
+        result.IsSuccess ? onSuccess() : result.ToProblemDetails();
+
+    /// <summary>Risposta dell'endpoint: <paramref name="onSuccess"/> con il valore, altrimenti ProblemDetails.</summary>
+    public static IResult ToHttpResult<T>(this Result<T> result, Func<T, IResult> onSuccess) =>
+        result.IsSuccess ? onSuccess(result.Value) : result.ToProblemDetails();
+
     /// <summary>
     /// Converte un <see cref="Result"/> fallito in una risposta RFC 7807 (ProblemDetails).
     /// </summary>
@@ -30,6 +38,7 @@ public static class ResultExtensions
             ErrorType.Unauthorized => (StatusCodes.Status401Unauthorized, "Non autenticato"),
             ErrorType.Forbidden => (StatusCodes.Status403Forbidden, "Accesso negato"),
             ErrorType.Unavailable => (StatusCodes.Status503ServiceUnavailable, "Servizio non disponibile"),
+            ErrorType.TooManyRequests => (StatusCodes.Status429TooManyRequests, "Troppe richieste"),
             _ => (StatusCodes.Status500InternalServerError, "Errore interno")
         };
 

@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Users;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Sets;
@@ -121,18 +120,11 @@ public static class GetDashboard
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
-            app.MapGet("dashboard", async (ClaimsPrincipal principal, Handler handler, CancellationToken ct) =>
+            app.MapGet("dashboard", async (CurrentUser user, Handler handler, CancellationToken ct) =>
                 {
-                    if (!Guid.TryParse(principal.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(new Query(user.Id), ct);
 
-                    var result = await handler.HandleAsync(new Query(userId), ct);
-
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
                 .WithName("GetDashboard")

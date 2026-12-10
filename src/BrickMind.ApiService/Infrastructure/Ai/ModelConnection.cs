@@ -1,19 +1,30 @@
 using System.Data.Common;
 using System.Diagnostics.CodeAnalysis;
 
-namespace BrickMind.ApiService.Infrastructure.Recognition;
+namespace BrickMind.ApiService.Infrastructure.Ai;
+
+/// <summary>Tipo di server che espone il modello (entrambi con API compatibile OpenAI).</summary>
+public enum ModelServer
+{
+    /// <summary>Ollama: l'API compatibile OpenAI è sotto <c>/v1</c>, aggiunto all'endpoint se manca.</summary>
+    Ollama,
+
+    /// <summary>OpenAI o servizio compatibile: senza endpoint si usa il servizio ufficiale.</summary>
+    OpenAI
+}
 
 /// <summary>
-/// Connection string del modello vision, nel formato usato dalle integrazioni Aspire:
+/// Connection string di un modello linguistico (riconoscimento da foto e Playground), nel formato usato
+/// dalle integrazioni Aspire:
 /// <c>Endpoint=http://localhost:11434;Model=qwen3-vl:4b-instruct</c> oppure
 /// <c>Endpoint=https://api.openai.com/v1;Model=gpt-…;Key=sk-…</c>.
 /// </summary>
-public sealed record VisionModelConnection(Uri Endpoint, string Model, string? Key)
+public sealed record ModelConnection(Uri Endpoint, string Model, string? Key)
 {
     public static bool TryParse(
         string? connectionString,
-        RecognitionProvider provider,
-        [NotNullWhen(true)] out VisionModelConnection? connection)
+        ModelServer server,
+        [NotNullWhen(true)] out ModelConnection? connection)
     {
         connection = null;
         if (string.IsNullOrWhiteSpace(connectionString))
@@ -31,20 +42,20 @@ public sealed record VisionModelConnection(Uri Endpoint, string Model, string? K
             return false;
         }
 
-        // Senza endpoint con il provider OpenAI si usa il servizio ufficiale.
-        endpoint ??= provider == RecognitionProvider.OpenAI ? "https://api.openai.com/v1" : null;
+        // Senza endpoint con il server OpenAI si usa il servizio ufficiale.
+        endpoint ??= server == ModelServer.OpenAI ? "https://api.openai.com/v1" : null;
         if (!Uri.TryCreate(endpoint, UriKind.Absolute, out var uri))
         {
             return false;
         }
 
         // Ollama espone l'API compatibile OpenAI sotto /v1.
-        if (provider == RecognitionProvider.Ollama && !uri.AbsolutePath.TrimEnd('/').EndsWith("/v1", StringComparison.Ordinal))
+        if (server == ModelServer.Ollama && !uri.AbsolutePath.TrimEnd('/').EndsWith("/v1", StringComparison.Ordinal))
         {
             uri = new Uri(uri, uri.AbsolutePath.TrimEnd('/') + "/v1");
         }
 
-        connection = new VisionModelConnection(uri, model, key);
+        connection = new ModelConnection(uri, model, key);
         return true;
     }
 

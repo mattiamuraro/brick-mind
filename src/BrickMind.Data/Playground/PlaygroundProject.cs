@@ -88,7 +88,10 @@ public sealed class PlaygroundProject
     /// </summary>
     public bool HighlightMissingParts { get; private set; }
 
-    /// <summary>Il portale ritiene di avere informazioni sufficienti e propone di generare la bozza.</summary>
+    /// <summary>
+    /// Le informazioni bastano per una bozza: lo ritiene il portale, oppure il riepilogo contiene gli elementi
+    /// indispensabili, oppure la conversazione è abbastanza lunga da proporre valori predefiniti.
+    /// </summary>
     public bool IsReadyForDraft { get; private set; }
 
     /// <summary>Numero di bozze generate (0 finché non ne esiste una).</summary>
@@ -97,6 +100,18 @@ public sealed class PlaygroundProject
     public string? DraftJson { get; private set; }
 
     public string? BuildJson { get; private set; }
+
+    /// <summary>
+    /// Numero di progetti completi generati (0 = nessuno): cambia a ogni rigenerazione e rende univoco
+    /// l'indirizzo delle immagini del modello e dei passi.
+    /// </summary>
+    public int BuildVersion { get; private set; }
+
+    /// <summary>
+    /// Riepilogo (JSON) di ciò che l'utente ha deciso durante l'ideazione: il portale lo aggiorna a ogni risposta
+    /// e lo rilegge al turno successivo, così non rifà domande già risolte.
+    /// </summary>
+    public string? BriefJson { get; private set; }
 
     /// <summary>
     /// Ultimo schizzo 3D (scena di solidi, JSON) mostrato come anteprima durante ideazione e bozza;
@@ -197,6 +212,16 @@ public sealed class PlaygroundProject
             Rename(suggestedTitle, nowUtc);
         }
 
+        UpdatedAtUtc = nowUtc;
+    }
+
+    /// <summary>Riepilogo aggiornato delle decisioni dell'utente (solo durante l'ideazione).</summary>
+    public void SetBrief(string briefJson, DateTime nowUtc)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(briefJson);
+        EnsureNotCompleted();
+
+        BriefJson = briefJson;
         UpdatedAtUtc = nowUtc;
     }
 
@@ -341,6 +366,7 @@ public sealed class PlaygroundProject
         ClearJob();
 
         BuildJson = buildJson;
+        BuildVersion++;
         Status = PlaygroundProjectStatus.Completed;
         PartCount = Math.Max(0, partCount);
         CoverColorRgb = NormalizeColor(coverColorRgb) ?? CoverColorRgb;

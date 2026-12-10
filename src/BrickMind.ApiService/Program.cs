@@ -18,6 +18,7 @@ builder.Services.AddProblemDetails();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCookieIdentity();
+builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddSetCatalog(builder.Configuration);
 builder.Services.AddSetRecognition(builder.Configuration);
 builder.Services.AddPlayground(builder.Configuration);
@@ -28,6 +29,9 @@ builder.Services.AddFeatures(typeof(Program).Assembly);
 
 var app = builder.Build();
 
+// Indirizzo reale del client dietro al proxy del frontend (serve ai limiti per IP).
+app.UseForwardedHeaders();
+app.UseSecurityHeaders();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -35,9 +39,16 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
+else
+{
+    // Solo sulle risposte HTTPS (anche dietro al proxy, grazie a X-Forwarded-Proto).
+    app.UseHsts();
+}
 
 app.UseAuthentication();
 app.UseAuthorization();
+// Dopo l'autenticazione: i limiti degli endpoint autenticati sono per utente.
+app.UseRateLimiter();
 
 app.MapFeatureEndpoints();
 app.MapDefaultEndpoints();

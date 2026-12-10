@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -19,7 +19,8 @@ public static class GeneratePlaygroundBuild
         AppDbContext dbContext,
         PlaygroundJobQueue queue,
         PartInventory inventory,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -44,6 +45,12 @@ public static class GeneratePlaygroundBuild
                     return PlaygroundErrors.Busy;
                 }
 
+                if (await PlaygroundProjects.CheckJobQuotaAsync(
+                        dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+                {
+                    return quota;
+                }
+
                 await PlaygroundProjects.RequestJobAsync(
                     dbContext, queue, project, PlaygroundJobKind.Build, timeProvider.GetUtcNow().UtcDateTime, cancellationToken);
             }
@@ -58,27 +65,22 @@ public static class GeneratePlaygroundBuild
         {
             app.MapPost("playground/projects/{id:guid}/build", async (
                     Guid id,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, id, ct);
 
-                    var result = await handler.HandleAsync(userId, id, ct);
-
-                    return result.IsSuccess
-                        ? Results.Accepted($"/api/playground/projects/{id}", result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Accepted($"/api/playground/projects/{id}", value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("GeneratePlaygroundBuild")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status202Accepted)
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }

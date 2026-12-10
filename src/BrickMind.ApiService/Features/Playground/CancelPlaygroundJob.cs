@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
@@ -51,7 +50,7 @@ public static class CancelPlaygroundJob
             }
 
             // Ferma il modello se sta già lavorando: il suo esito non verrebbe comunque salvato.
-            queue.Cancel(project.Id);
+            queue.Cancel(project.Id, userId);
 
             return await PlaygroundProjectDetails.CreateAsync(dbContext, project, inventory, cancellationToken);
         }
@@ -63,20 +62,13 @@ public static class CancelPlaygroundJob
         {
             app.MapDelete("playground/projects/{id:guid}/job", async (
                     Guid id,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, id, ct);
 
-                    var result = await handler.HandleAsync(userId, id, ct);
-
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
                 .WithName("CancelPlaygroundJob")

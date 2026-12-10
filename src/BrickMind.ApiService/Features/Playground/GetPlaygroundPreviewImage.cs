@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Infrastructure.Playground.BuildEngine;
@@ -11,7 +10,8 @@ namespace BrickMind.ApiService.Features.Playground;
 /// <summary>
 /// Anteprima (SVG) del risultato durante ideazione e bozza: l'ultimo schizzo 3D del progettista,
 /// trasformato in mattoncini reali dal motore (con i soli pezzi propri, se richiesto) e disegnato.
-/// Ogni schizzo ha una versione diversa, quindi l'immagine è cacheabile.
+/// Ogni schizzo ha una versione diversa, quindi l'immagine è cacheabile: in memoria sul server
+/// (<see cref="PlaygroundImageCache"/>, chiave con versione, titolo e pezzi disponibili) e nel browser.
 /// </summary>
 public static class GetPlaygroundPreviewImage
 {
@@ -19,35 +19,45 @@ public static class GetPlaygroundPreviewImage
 
     public sealed record Query(Guid UserId, Guid Id);
 
-    public sealed class Handler(AppDbContext dbContext, IBuildEngine engine, PartInventory inventory)
+    public sealed class Handler(AppDbContext dbContext, IBuildEngine engine, PartInventory inventory, PlaygroundImageCache images)
     {
         public async Task<Result<string>> HandleAsync(Query query, CancellationToken cancellationToken)
         {
             var project = await dbContext.PlaygroundProjects
                 .AsNoTracking()
                 .Where(p => p.Id == query.Id && p.UserId == query.UserId)
-                .Select(p => new { p.Title, p.PreviewSceneJson, p.UseOwnedPartsOnly })
+                .Select(p => new { p.Title, p.PreviewSceneJson, p.PreviewVersion, p.UseOwnedPartsOnly })
                 .SingleOrDefaultAsync(cancellationToken);
             if (project is null)
             {
                 return PlaygroundErrors.NotFound;
             }
 
-            var scene = DesignJson.Deserialize<BuildScene>(project.PreviewSceneJson);
-            if (scene is null)
+            if (project.PreviewSceneJson is null)
             {
                 return PlaygroundErrors.PreviewUnavailable;
             }
 
-            var stock = project.UseOwnedPartsOnly
-                ? (await inventory.GetAsync(query.UserId, cancellationToken)).Items
-                    .Select(p => new EngineInventoryItem(p.PartNumber, p.ColorName, p.Quantity))
-                    .ToList()
-                : null;
+            // Con i soli pezzi propri l'anteprima dipende anche dall'inventario (in cache, vedi PartInventory).
+            var owned = project.UseOwnedPartsOnly ? await inventory.GetAsync(query.UserId, cancellationToken) : null;
+            var key = $"preview:{query.Id:N}:{project.PreviewVersion}:{owned?.Fingerprint ?? "all"}:{project.Title}";
 
-            return await engine.PreviewAsync(
-                new EngineBuildRequest($"{project.Title}, anteprima", scene, stock, BuildEngineModes.Repair),
-                cancellationToken);
+            return await images.GetOrRenderAsync(key, async () =>
+            {
+                var scene = DesignJson.Deserialize<BuildScene>(project.PreviewSceneJson);
+                if (scene is null)
+                {
+                    return PlaygroundErrors.PreviewUnavailable;
+                }
+
+                var stock = owned?.Items
+                    .Select(p => new EngineInventoryItem(p.PartNumber, p.ColorName, p.Quantity))
+                    .ToList();
+
+                return await engine.PreviewAsync(
+                    new EngineBuildRequest($"{project.Title}, anteprima", scene, stock, BuildEngineModes.Repair),
+                    cancellationToken);
+            });
         }
     }
 
@@ -57,17 +67,12 @@ public static class GetPlaygroundPreviewImage
         {
             app.MapGet("playground/projects/{id:guid}/preview/image", async (
                     Guid id,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     HttpContext httpContext,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
-
-                    var result = await handler.HandleAsync(new Query(userId, id), ct);
+                    var result = await handler.HandleAsync(new Query(user.Id, id), ct);
                     if (result.IsFailure)
                     {
                         return result.ToProblemDetails();

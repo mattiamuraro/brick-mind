@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -13,7 +13,8 @@ public static class RetryPlaygroundJob
         AppDbContext dbContext,
         PlaygroundJobQueue queue,
         PartInventory inventory,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -37,9 +38,15 @@ public static class RetryPlaygroundJob
                 return PlaygroundErrors.Completed;
             }
 
+            if (await PlaygroundProjects.CheckJobQuotaAsync(
+                    dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+            {
+                return quota;
+            }
+
             project.RetryJob(timeProvider.GetUtcNow().UtcDateTime);
             await dbContext.SaveChangesAsync(cancellationToken);
-            queue.Enqueue(project.Id, project.JobKind);
+            queue.Enqueue(project.Id, project.UserId, project.JobKind);
 
             return await PlaygroundProjectDetails.CreateAsync(dbContext, project, inventory, cancellationToken);
         }
@@ -51,27 +58,22 @@ public static class RetryPlaygroundJob
         {
             app.MapPost("playground/projects/{id:guid}/job/retry", async (
                     Guid id,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, id, ct);
 
-                    var result = await handler.HandleAsync(userId, id, ct);
-
-                    return result.IsSuccess
-                        ? Results.Accepted($"/api/playground/projects/{id}", result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Accepted($"/api/playground/projects/{id}", value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("RetryPlaygroundJob")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status202Accepted)
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }

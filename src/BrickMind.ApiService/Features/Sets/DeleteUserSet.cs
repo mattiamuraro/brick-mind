@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Sets;
 using BrickMind.ApiService.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -26,18 +25,11 @@ public static class DeleteUserSet
     {
         public void MapEndpoint(IEndpointRouteBuilder app)
         {
-            app.MapDelete("sets/{id:guid}", async (Guid id, ClaimsPrincipal principal, Handler handler, CancellationToken ct) =>
+            app.MapDelete("sets/{id:guid}", async (Guid id, CurrentUser user, Handler handler, CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(new Command(user.Id, id), ct);
 
-                    var result = await handler.HandleAsync(new Command(userId, id), ct);
-
-                    return result.IsSuccess
-                        ? Results.NoContent()
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(Results.NoContent);
                 })
                 .RequireAuthorization()
                 .WithName("DeleteUserSet")

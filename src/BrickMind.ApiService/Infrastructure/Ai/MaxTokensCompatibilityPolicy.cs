@@ -2,7 +2,7 @@ using System.ClientModel;
 using System.ClientModel.Primitives;
 using System.Text.Json.Nodes;
 
-namespace BrickMind.ApiService.Infrastructure.Recognition;
+namespace BrickMind.ApiService.Infrastructure.Ai;
 
 /// <summary>
 /// Il client OpenAI indica il limite della risposta con <c>max_completion_tokens</c>, che Ollama e altri server

@@ -78,12 +78,12 @@ describe('BuildView', () => {
     await render(build());
 
     const model = element.querySelector<HTMLImageElement>('figure.model img')!;
-    expect(model.getAttribute('src')).toBe('/api/playground/projects/p1/build/image');
+    expect(model.getAttribute('src')).toBe('/api/playground/projects/p1/build/image?v=1');
     expect(model.alt).toContain('Faro sulla scogliera');
     const steps = element.querySelectorAll<HTMLImageElement>('.steps .step-image');
     expect(Array.from(steps).map((i) => i.getAttribute('src'))).toEqual([
-      '/api/playground/projects/p1/build/image?step=1',
-      '/api/playground/projects/p1/build/image?step=2',
+      '/api/playground/projects/p1/build/image?v=1&step=1',
+      '/api/playground/projects/p1/build/image?v=1&step=2',
     ]);
     expect(steps[0].alt).toContain('Passo 1');
     const download = element.querySelector<HTMLAnchorElement>('.model-actions a')!;

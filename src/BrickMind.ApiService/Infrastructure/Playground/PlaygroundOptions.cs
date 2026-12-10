@@ -34,8 +34,31 @@ public sealed class PlaygroundOptions
     /// </summary>
     public TimeSpan Timeout { get; set; } = TimeSpan.FromMinutes(10);
 
+    /// <summary>
+    /// Tempo massimo di ogni richiesta al motore di costruzione (costruzione, anteprima o disegno).
+    /// Allo scadere la richiesta non viene ripetuta.
+    /// </summary>
+    public TimeSpan BuildEngineTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
+    /// <summary>
+    /// Lavori del portale in attesa o in corso consentiti a ogni utente, su tutti i suoi progetti
+    /// (0 = nessun limite): il modello locale esegue una richiesta alla volta e un solo utente
+    /// non deve poter occupare la coda di tutti.
+    /// </summary>
+    public int MaxActiveJobsPerUser { get; set; } = 3;
+
+    /// <summary>Memoria massima (MB) per le immagini SVG già disegnate dal motore (vedi PlaygroundImageCache).</summary>
+    public int ImageCacheSizeMegabytes { get; set; } = 64;
+
     /// <summary>Messaggi più recenti della conversazione inviati al modello.</summary>
     public int MaxHistoryMessages { get; set; } = 40;
+
+    /// <summary>
+    /// Messaggi dell'utente (compresa l'idea iniziale) dopo i quali, se mancano ancora elementi indispensabili
+    /// alla bozza, il portale smette di fare domande: riassume, propone valori ragionevoli per ciò che manca
+    /// e invita a generare la bozza. L'utente può comunque continuare a scrivere.
+    /// </summary>
+    public int WrapUpAfterUserMessages { get; set; } = 4;
 
     /// <summary>Righe di inventario (pezzo + colore) inviate al modello con il vincolo "solo pezzi propri".</summary>
     public int MaxInventoryLines { get; set; } = 400;

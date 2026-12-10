@@ -1,5 +1,6 @@
 import { Params } from '@angular/router';
 
+import { intParam, oneOfParam, textParam } from '../../core/routing/query-params';
 import { ProjectFilters, ProjectSort, ProjectStatus, ProjectStatusFilter } from './playground.models';
 
 export const DEFAULT_PROJECT_FILTERS: ProjectFilters = {
@@ -22,15 +23,11 @@ export const STATUS_LABELS: Record<ProjectStatus, string> = {
 
 /** Legge i filtri dalla query string (valori non validi → default). */
 export function projectFiltersFromQueryParams(params: Params): ProjectFilters {
-  const sort = params['sort'];
-  const status = params['status'];
-  const page = Number(params['page']);
-
   return {
-    title: typeof params['title'] === 'string' ? params['title'] : '',
-    status: STATUSES.includes(status) ? status : DEFAULT_PROJECT_FILTERS.status,
-    sort: SORTS.includes(sort) ? sort : DEFAULT_PROJECT_FILTERS.sort,
-    page: Number.isInteger(page) && page >= 1 ? page : 1,
+    title: textParam(params, 'title'),
+    status: oneOfParam(params, 'status', STATUSES, DEFAULT_PROJECT_FILTERS.status),
+    sort: oneOfParam(params, 'sort', SORTS, DEFAULT_PROJECT_FILTERS.sort),
+    page: intParam(params, 'page', 1) ?? 1,
   };
 }
 

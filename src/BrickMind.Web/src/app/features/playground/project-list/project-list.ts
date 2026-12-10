@@ -1,4 +1,4 @@
-import { DatePipe, DecimalPipe, DOCUMENT } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -10,11 +10,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, map } from 'rxjs';
 
+import { storedSignal } from '../../../core/storage/stored-signal';
 import { buildImageUrl, previewImageUrl } from '../build-files';
 import { PlaygroundProjectList, PlaygroundProjectListItem, ProjectFilters } from '../playground.models';
 import { PlaygroundJobs } from '../playground-jobs';
@@ -49,7 +50,6 @@ const DEFAULT_COVER = '#d0d0cc';
 export class ProjectList {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly storage = inject(DOCUMENT).defaultView?.localStorage;
 
   private readonly initial = projectFiltersFromQueryParams(this.route.snapshot.queryParams);
 
@@ -93,7 +93,7 @@ export class ProjectList {
     return result ? Math.max(1, Math.ceil(result.totalCount / result.pageSize)) : 1;
   });
 
-  protected readonly viewMode = signal<ViewMode>(this.readViewMode());
+  protected readonly viewMode = storedSignal<ViewMode>(PROJECT_VIEW_MODE_STORAGE_KEY, ['grid', 'list'], 'grid');
 
   constructor() {
     effect(() => {
@@ -109,10 +109,6 @@ export class ProjectList {
       if (seenVersion !== undefined && version !== seenVersion) untracked(() => this.projects.reload());
       seenVersion = version;
     });
-
-    toObservable(this.viewMode)
-      .pipe(takeUntilDestroyed())
-      .subscribe((mode) => this.storage?.setItem(PROJECT_VIEW_MODE_STORAGE_KEY, mode));
   }
 
   /** Progetti la cui immagine non si è caricata (es. completati prima del motore di costruzione). */
@@ -128,7 +124,7 @@ export class ProjectList {
 
   protected coverImage(item: PlaygroundProjectListItem): string {
     return item.status === 'completed'
-      ? buildImageUrl(item.id)
+      ? buildImageUrl(item.id, item.buildVersion)
       : previewImageUrl(item.id, item.previewVersion, item.useOwnedPartsOnly);
   }
 
@@ -151,13 +147,5 @@ export class ProjectList {
   protected resetFilters(): void {
     const { title, status } = DEFAULT_PROJECT_FILTERS;
     this.form.patchValue({ title, status });
-  }
-
-  private readViewMode(): ViewMode {
-    try {
-      return this.storage?.getItem(PROJECT_VIEW_MODE_STORAGE_KEY) === 'list' ? 'list' : 'grid';
-    } catch {
-      return 'grid';
-    }
   }
 }

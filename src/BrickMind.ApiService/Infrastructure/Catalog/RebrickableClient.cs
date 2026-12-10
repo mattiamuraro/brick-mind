@@ -15,6 +15,9 @@ public sealed class RebrickableClient(HttpClient httpClient, IOptions<CatalogOpt
 
     private const int PartsPageSize = 1000;
 
+    /// <summary>Pagine massime di un inventario (50.000 pezzi): oltre, la paginazione è considerata anomala.</summary>
+    internal const int MaxPartsPages = 50;
+
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower
@@ -56,8 +59,13 @@ public sealed class RebrickableClient(HttpClient httpClient, IOptions<CatalogOpt
         var parts = new List<RebrickableInventoryPart>();
         string? next = $"lego/sets/{Uri.EscapeDataString(setNumber)}/parts/?page_size={PartsPageSize}";
 
-        while (next is not null)
+        for (var pages = 0; next is not null; pages++)
         {
+            if (pages == MaxPartsPages)
+            {
+                throw new HttpRequestException($"Inventario Rebrickable oltre {MaxPartsPages} pagine.");
+            }
+
             using var request = CreateRequest(next);
             using var response = await httpClient.SendAsync(request, cancellationToken);
             response.EnsureSuccessStatusCode();
@@ -66,10 +74,28 @@ public sealed class RebrickableClient(HttpClient httpClient, IOptions<CatalogOpt
                 JsonOptions, cancellationToken);
 
             parts.AddRange(page?.Results ?? []);
-            next = page?.Next;
+            next = page?.Next is { } link ? TrustedNextPage(link) : null;
         }
 
         return parts;
+    }
+
+    /// <summary>
+    /// Il link alla pagina successiva arriva dalla risposta: si segue solo se resta nell'API di Rebrickable,
+    /// perché la richiesta porta con sé la chiave API.
+    /// </summary>
+    internal static string TrustedNextPage(string link)
+    {
+        if (Uri.TryCreate(link, UriKind.Absolute, out var uri)
+            && uri.Scheme == BaseAddress.Scheme
+            && string.Equals(uri.Host, BaseAddress.Host, StringComparison.OrdinalIgnoreCase)
+            && uri.Port == BaseAddress.Port
+            && uri.AbsolutePath.StartsWith(BaseAddress.AbsolutePath, StringComparison.Ordinal))
+        {
+            return uri.AbsoluteUri;
+        }
+
+        throw new HttpRequestException("Link di paginazione Rebrickable fuori dall'API prevista.");
     }
 
     private HttpRequestMessage CreateRequest(string relativeOrAbsoluteUrl)

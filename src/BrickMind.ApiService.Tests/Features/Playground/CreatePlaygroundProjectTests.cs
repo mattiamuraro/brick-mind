@@ -14,7 +14,7 @@ public class CreatePlaygroundProjectTests : PlaygroundTestContext
     {
         await using var context = Database.CreateContext();
         var handler = new CreatePlaygroundProject.Handler(
-            context, Queue, Inventory(context), new CreatePlaygroundProject.Validator(), Clock);
+            context, Queue, Inventory(context), new CreatePlaygroundProject.Validator(), Clock, JobOptions);
         return await handler.HandleAsync(UserId, command, CancellationToken.None);
     }
 

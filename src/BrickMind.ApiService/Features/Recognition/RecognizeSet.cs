@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Sets;
 using BrickMind.ApiService.Infrastructure.Catalog;
 using BrickMind.ApiService.Infrastructure.Recognition;
@@ -112,7 +111,7 @@ public static class RecognizeSet
 
                 if (SetNumber.TryNormalize(guess.SetNumber, out var setNumber))
                 {
-                    var lookup = await catalog.GetOrSynchronizeAsync(setNumber, forceRefresh: false, cancellationToken);
+                    var lookup = await catalog.GetSummaryOrSynchronizeAsync(setNumber, cancellationToken);
                     if (lookup.IsSuccess)
                     {
                         var set = lookup.Value;
@@ -244,15 +243,10 @@ public static class RecognizeSet
         {
             app.MapPost("recognition/sets", async (
                     HttpRequest request,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
-
                     // Il form viene letto qui e non tramite binding di IFormFile: un corpo oltre il limite
                     // fa fallire la lettura con un'eccezione, che il binding trasformerebbe in un 500.
                     var image = await ReadImageAsync(request, ct);
@@ -261,10 +255,11 @@ public static class RecognizeSet
                         return image.ToProblemDetails();
                     }
 
-                    var result = await handler.HandleAsync(userId, image.Value, ct);
-                    return result.IsSuccess ? Results.Ok(result.Value) : result.ToProblemDetails();
+                    var result = await handler.HandleAsync(user.Id, image.Value, ct);
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Recognition)
                 // Upload multipart da una SPA sulla stessa origine: il cookie di autenticazione è
                 // SameSite=Strict, quindi una richiesta cross-site non risulterebbe autenticata.
                 .DisableAntiforgery()
@@ -276,6 +271,7 @@ public static class RecognizeSet
                 .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
                 .Produces<Response>()
                 .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         }
 

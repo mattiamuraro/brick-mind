@@ -63,15 +63,15 @@ public static class Register
                 {
                     var result = await handler.HandleAsync(command, ct);
 
-                    return result.IsSuccess
-                        ? Results.Created("/api/auth/me", result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Created("/api/auth/me", value));
                 })
                 .AllowAnonymous()
+                .RequireRateLimiting(RateLimitPolicies.Auth)
                 .WithName("Register")
                 .WithTags("Auth")
                 .Produces<Response>(StatusCodes.Status201Created)
                 .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status409Conflict);
         }
     }

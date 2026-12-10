@@ -1,9 +1,9 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -31,7 +31,8 @@ public static class SendPlaygroundMessage
         PlaygroundJobQueue queue,
         PartInventory inventory,
         IValidator<Command> validator,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -56,6 +57,12 @@ public static class SendPlaygroundMessage
                 return error;
             }
 
+            if (await PlaygroundProjects.CheckJobQuotaAsync(
+                    dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+            {
+                return quota;
+            }
+
             var now = timeProvider.GetUtcNow().UtcDateTime;
             project.AddMessage(PlaygroundMessageRole.User, command.Content, now);
             await PlaygroundProjects.RequestJobAsync(dbContext, queue, project, PlaygroundJobKind.Reply, now, cancellationToken);
@@ -71,28 +78,23 @@ public static class SendPlaygroundMessage
             app.MapPost("playground/projects/{id:guid}/messages", async (
                     Guid id,
                     Command command,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, id, command, ct);
 
-                    var result = await handler.HandleAsync(userId, id, command, ct);
-
-                    return result.IsSuccess
-                        ? Results.Accepted($"/api/playground/projects/{id}", result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Accepted($"/api/playground/projects/{id}", value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("SendPlaygroundMessage")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status202Accepted)
                 .ProducesValidationProblem()
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }

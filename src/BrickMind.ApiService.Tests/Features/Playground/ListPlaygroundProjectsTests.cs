@@ -49,6 +49,7 @@ public class ListPlaygroundProjectsTests : PlaygroundTestContext
             Assert.That(item.Title, Is.EqualTo("Faro"));
             Assert.That(item.PartCount, Is.EqualTo(7));
             Assert.That(item.DraftVersion, Is.EqualTo(1));
+            Assert.That(item.BuildVersion, Is.EqualTo(1));
             Assert.That(item.CoverColorRgb, Is.EqualTo("C91A09"));
         });
     }

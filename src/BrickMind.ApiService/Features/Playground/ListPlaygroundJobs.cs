@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using BrickMind.ApiService.Infrastructure.Playground;
@@ -33,7 +32,7 @@ public static class ListPlaygroundJobs
     /// <param name="Version">Identifica il contenuto dell'elenco: da ripassare come <c>after</c>.</param>
     public sealed record Response(IReadOnlyList<Item> Items, string Version);
 
-    public sealed class Handler(AppDbContext dbContext, PlaygroundJobQueue queue)
+    public sealed class Handler(AppDbContext dbContext, PlaygroundJobQueue queue, TimeProvider timeProvider)
     {
         public async Task<Response> HandleAsync(
             Guid userId,
@@ -41,19 +40,26 @@ public static class ListPlaygroundJobs
             TimeSpan maxWait,
             CancellationToken cancellationToken)
         {
-            var deadline = DateTime.UtcNow + maxWait;
+            var started = timeProvider.GetTimestamp();
             while (true)
             {
-                // Il segnale va preso prima di leggere lo stato, per non perdere un cambiamento nel mezzo.
-                var changed = queue.NextChange;
+                // I segnali vanno presi prima di leggere lo stato, per non perdere un cambiamento nel mezzo.
+                // Si attende solo ciò che può cambiare la risposta: i lavori dell'utente e, se ne ha in coda,
+                // l'avanzamento della coda (la posizione dipende dai lavori degli altri).
+                var ownChange = queue.NextChangeFor(userId);
+                var queueProgress = queue.NextQueueProgress;
                 var response = await LoadAsync(userId, cancellationToken);
-                var remaining = deadline - DateTime.UtcNow;
+                var remaining = maxWait - timeProvider.GetElapsedTime(started);
                 if (after is null || response.Version != after || remaining <= TimeSpan.Zero)
                 {
                     return response;
                 }
 
-                if (await Task.WhenAny(changed, Task.Delay(remaining, cancellationToken)) != changed)
+                var changed = response.Items.Any(i => i.State == PlaygroundJobs.Queued)
+                    ? Task.WhenAny(ownChange, queueProgress)
+                    : ownChange;
+                var timeout = Task.Delay(remaining, timeProvider, cancellationToken);
+                if (await Task.WhenAny(changed, timeout) == timeout)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     return response;
@@ -111,16 +117,11 @@ public static class ListPlaygroundJobs
         {
             app.MapGet("playground/jobs", async (
                     string? after,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
-
-                    return Results.Ok(await handler.HandleAsync(userId, after, MaxWait, ct));
+                    return Results.Ok(await handler.HandleAsync(user.Id, after, MaxWait, ct));
                 })
                 .RequireAuthorization()
                 .WithName("ListPlaygroundJobs")

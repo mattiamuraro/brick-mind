@@ -1,6 +1,7 @@
 using System.Text;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Features.Playground;
+using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Infrastructure.Playground.BuildEngine;
 using BrickMind.ApiService.Tests.TestDoubles;
 
@@ -12,7 +13,7 @@ public class PlaygroundBuildFilesTests : PlaygroundTestContext
     private async Task<BrickMind.ApiService.Shared.Result<string>> ImageAsync(Guid id, int? step, Guid? userId = null)
     {
         await using var context = Database.CreateContext();
-        return await new GetPlaygroundBuildImage.Handler(context, Engine)
+        return await new GetPlaygroundBuildImage.Handler(context, Engine, Images)
             .HandleAsync(new GetPlaygroundBuildImage.Query(userId ?? UserId, id, step), CancellationToken.None);
     }
 
@@ -38,6 +39,71 @@ public class PlaygroundBuildFilesTests : PlaygroundTestContext
             Assert.That(render.Title, Is.EqualTo("Faro, passo 2"));
             Assert.That(render.Placements, Has.Count.EqualTo(7));
         });
+    }
+
+    [Test]
+    public async Task Image_SameVersion_IsRenderedOnce()
+    {
+        var project = await AddProjectAsync(Completed);
+
+        var first = await ImageAsync(project.Id, 2);
+        var second = await ImageAsync(project.Id, 2);
+        await ImageAsync(project.Id, 1);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(second.Value, Is.EqualTo(first.Value));
+            Assert.That(Engine.Renders.Select(r => r.Step), Is.EqualTo(new int?[] { 2, 1 }), "ogni passo una sola volta");
+        });
+    }
+
+    [Test]
+    public async Task Image_AfterRegeneration_IsRenderedAgain()
+    {
+        var project = await AddProjectAsync(Completed);
+        await ImageAsync(project.Id, null);
+
+        await using (var context = Database.CreateContext())
+        {
+            var saved = await context.PlaygroundProjects.FindAsync(project.Id);
+            saved!.Complete(DesignJson.Serialize(FakeBuildDesigner.Plan), "Faro nuovo", FakeBuildDesigner.Plan.PartCount, null, Start);
+            await context.SaveChangesAsync();
+            Assert.That(saved.BuildVersion, Is.EqualTo(2));
+        }
+
+        await ImageAsync(project.Id, null);
+
+        Assert.That(Engine.Renders, Has.Count.EqualTo(2));
+    }
+
+    [Test]
+    public async Task Image_EngineFailure_IsNotCached()
+    {
+        var project = await AddProjectAsync(Completed);
+        Engine.RenderResult = BuildEngineErrors.Unavailable;
+        var failed = await ImageAsync(project.Id, null);
+
+        Engine.RenderResult = FakeBuildEngine.Svg;
+        var retried = await ImageAsync(project.Id, null);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(failed.IsFailure, Is.True);
+            Assert.That(retried.Value, Is.EqualTo(FakeBuildEngine.Svg));
+            Assert.That(Engine.Renders, Has.Count.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public async Task Image_OtherUsersProject_IsNotFound_EvenWhenCached()
+    {
+        var project = await AddProjectAsync(Completed);
+        await ImageAsync(project.Id, null);
+        var other = await AddUserAsync("luigi");
+
+        var result = await ImageAsync(project.Id, null, other.Id);
+
+        Assert.That(result.Error, Is.EqualTo(PlaygroundErrors.NotFound));
     }
 
     [Test]

@@ -27,34 +27,11 @@ export const routes: Routes = [
       },
       {
         path: 'sets',
-        title: 'I miei set · BrickMind',
-        loadComponent: () => import('./features/sets/set-list/set-list').then((m) => m.SetList),
-      },
-      {
-        path: 'sets/new',
-        title: 'Registra un set · BrickMind',
-        loadComponent: () => import('./features/sets/set-detail/set-detail').then((m) => m.SetDetail),
-      },
-      {
-        path: 'sets/:id',
-        title: 'Dettaglio set · BrickMind',
-        loadComponent: () => import('./features/sets/set-detail/set-detail').then((m) => m.SetDetail),
+        loadChildren: () => import('./features/sets/sets.routes').then((m) => m.SETS_ROUTES),
       },
       {
         path: 'playground',
-        title: 'Playground · BrickMind',
-        loadComponent: () => import('./features/playground/project-list/project-list').then((m) => m.ProjectList),
-      },
-      {
-        path: 'playground/new',
-        title: 'Nuovo progetto · BrickMind',
-        loadComponent: () => import('./features/playground/new-project/new-project').then((m) => m.NewProject),
-      },
-      {
-        path: 'playground/:id',
-        title: 'Progetto · BrickMind',
-        loadComponent: () =>
-          import('./features/playground/project-workspace/project-workspace').then((m) => m.ProjectWorkspace),
+        loadChildren: () => import('./features/playground/playground.routes').then((m) => m.PLAYGROUND_ROUTES),
       },
       { path: '', pathMatch: 'full', redirectTo: 'home' },
     ],

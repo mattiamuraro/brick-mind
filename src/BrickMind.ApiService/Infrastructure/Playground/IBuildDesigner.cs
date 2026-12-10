@@ -14,12 +14,18 @@ public sealed record DesignMessage(PlaygroundMessageRole Role, string Content);
 /// </param>
 /// <param name="Feedback">Correzione richiesta dal server su una risposta precedente (es. pezzi non disponibili).</param>
 /// <param name="Sketch">Ultimo schizzo 3D mostrato all'utente come anteprima: il progettista lo raffina.</param>
+/// <param name="Brief">Riepilogo di ciò che l'utente ha già deciso durante l'ideazione.</param>
 public sealed record DesignRequest(
     IReadOnlyList<DesignMessage> Conversation,
     DesignDraft? CurrentDraft,
     IReadOnlyList<InventoryPart>? AvailableParts = null,
     string? Feedback = null,
-    BuildScene? Sketch = null);
+    BuildScene? Sketch = null,
+    DesignBrief? Brief = null)
+{
+    /// <summary>Messaggi scritti dall'utente nella conversazione (compresa l'idea iniziale).</summary>
+    public int UserMessages => Conversation.Count(m => m.Role == PlaygroundMessageRole.User);
+}
 
 /// <summary>Risposta del portale a un messaggio dell'utente.</summary>
 /// <param name="ReadyForDraft">Le informazioni bastano per proporre la generazione della bozza.</param>
@@ -28,7 +34,16 @@ public sealed record DesignRequest(
 /// <param name="Sketch">
 /// Schizzo 3D aggiornato (anteprima del risultato), se l'idea è abbastanza concreta da disegnarla.
 /// </param>
-public sealed record DesignerReply(string Message, bool ReadyForDraft, string? Title, DesignDraft? Draft, BuildScene? Sketch = null);
+/// <param name="Brief">
+/// Riepilogo aggiornato delle decisioni dell'utente (solo durante l'ideazione); i campi assenti restano come prima.
+/// </param>
+public sealed record DesignerReply(
+    string Message,
+    bool ReadyForDraft,
+    string? Title,
+    DesignDraft? Draft,
+    BuildScene? Sketch = null,
+    DesignBrief? Brief = null);
 
 /// <summary>Bozza proposta dal progettista con lo schizzo 3D che la rappresenta.</summary>
 public sealed record DraftProposal(DesignDraft Draft, BuildScene? Sketch = null);

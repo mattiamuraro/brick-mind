@@ -23,6 +23,13 @@ public static class PlaygroundErrors
             "Playground.Busy",
             "Il portale sta già lavorando a questo progetto: attendi la sua risposta (o annullala) prima di continuare.");
 
+    public static Error TooManyJobs(int max) =>
+        Error.TooManyRequests(
+            "Playground.TooManyJobs",
+            max == 1
+                ? "Il portale sta già lavorando a un tuo progetto: attendi che finisca (o annulla la richiesta) prima di chiederne un'altra."
+                : $"Il portale sta già lavorando a {max} tuoi progetti: attendi che uno finisca (o annulla una richiesta) prima di chiederne un'altra.");
+
     public static readonly Error NoJob =
         Error.Conflict("Playground.NoJob", "Il portale non sta lavorando a questo progetto: non c'è nulla da annullare.");
 

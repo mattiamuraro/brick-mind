@@ -199,4 +199,28 @@ public class RebrickableClientTests
         Assert.ThrowsAsync<HttpRequestException>(() =>
             CatalogClients.Rebrickable(_handler).GetSetPartsAsync("75192-1", CancellationToken.None));
     }
+
+    [TestCase("https://evil.example/api/v3/lego/sets/75192-1/parts/?page=2")]
+    [TestCase("http://rebrickable.com/api/v3/lego/sets/75192-1/parts/?page=2")]
+    [TestCase("https://rebrickable.com.evil.example/api/v3/?page=2")]
+    [TestCase("https://rebrickable.com/other/?page=2")]
+    [TestCase("lego/sets/75192-1/parts/?page=2")]
+    public void GetSetPartsAsync_NextOutsideTheApi_IsNotFollowed(string next)
+    {
+        _handler.RespondJson(PartsUrl, $$"""{ "count": 2, "next": "{{next}}", "results": [] }""");
+
+        Assert.ThrowsAsync<HttpRequestException>(() =>
+            CatalogClients.Rebrickable(_handler).GetSetPartsAsync("75192-1", CancellationToken.None));
+        Assert.That(_handler.Requests, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void GetSetPartsAsync_EndlessPagination_Stops()
+    {
+        _handler.RespondJson(PartsUrl, $$"""{ "count": 2, "next": "{{PartsUrl}}?page=2", "results": [] }""");
+
+        Assert.ThrowsAsync<HttpRequestException>(() =>
+            CatalogClients.Rebrickable(_handler).GetSetPartsAsync("75192-1", CancellationToken.None));
+        Assert.That(_handler.Requests, Has.Count.EqualTo(RebrickableClient.MaxPartsPages));
+    }
 }

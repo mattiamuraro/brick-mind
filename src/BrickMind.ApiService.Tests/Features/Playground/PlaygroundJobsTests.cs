@@ -22,14 +22,14 @@ public class PlaygroundJobsTests : PlaygroundTestContext
     private async Task<Result<PlaygroundProjectDetails>> RetryAsync(Guid id)
     {
         await using var context = Database.CreateContext();
-        return await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock)
+        return await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock, JobOptions)
             .HandleAsync(UserId, id, CancellationToken.None);
     }
 
     private async Task<ListPlaygroundJobs.Response> ListAsync(string? after = null, TimeSpan? maxWait = null)
     {
         await using var context = Database.CreateContext();
-        return await new ListPlaygroundJobs.Handler(context, Queue)
+        return await new ListPlaygroundJobs.Handler(context, Queue, TimeProvider.System)
             .HandleAsync(UserId, after, maxWait ?? TimeSpan.FromSeconds(5), CancellationToken.None);
     }
 
@@ -263,7 +263,9 @@ public class PlaygroundJobsTests : PlaygroundTestContext
         // Il primo cambiamento è l'inizio del lavoro: chi attende viene svegliato subito.
         await RunJobAsync(project.Id);
         var next = await waiting.WaitAsync(TimeSpan.FromSeconds(5));
-        var done = await ListAsync(next.Version).WaitAsync(TimeSpan.FromSeconds(5));
+        // Chi attende può rileggere lo stato quando il lavoro (velocissimo nei test) è già concluso:
+        // in quel caso la risposta è già quella finale e un'altra attesa durerebbe fino alla scadenza.
+        var done = next.Items.Count == 0 ? next : await ListAsync(next.Version).WaitAsync(TimeSpan.FromSeconds(5));
 
         Assert.Multiple(() =>
         {
@@ -289,6 +291,46 @@ public class PlaygroundJobsTests : PlaygroundTestContext
     }
 
     [Test]
+    public async Task ListJobs_OtherUsersJobs_DoNotWakeTheWait_OwnChangesDo()
+    {
+        var mine = await AddProjectAsync(p =>
+        {
+            p.RequestJob(PlaygroundJobKind.Reply, Start);
+            p.StartJob(Start);
+            p.FailJob("errore", Start);
+        });
+        var other = await AddUserAsync("luigi");
+        var theirs = await AddProjectAsync(p => p.RequestJob(PlaygroundJobKind.Reply, Start), userId: other.Id);
+        var first = await ListAsync();
+
+        var waiting = ListAsync(first.Version, TimeSpan.FromSeconds(10));
+        await RunJobAsync(theirs.Id);
+        await Task.Delay(200);
+        Assert.That(waiting.IsCompleted, Is.False, "i lavori di un altro utente non riguardano questo elenco");
+
+        await RetryAsync(mine.Id);
+        var next = await waiting.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(next.Items.Single().State, Is.EqualTo(PlaygroundJobs.Queued));
+    }
+
+    [Test]
+    public async Task ListJobs_WithAQueuedJob_WakesWhenTheQueueAdvances()
+    {
+        var other = await AddUserAsync("luigi");
+        var ahead = await AddProjectAsync(p => p.RequestJob(PlaygroundJobKind.Reply, Start), userId: other.Id);
+        await AddProjectAsync(p => p.RequestJob(PlaygroundJobKind.Reply, Start.AddMinutes(1)));
+        var first = await ListAsync();
+        Assert.That(first.Items.Single().JobsAhead, Is.EqualTo(1));
+
+        var waiting = ListAsync(first.Version, TimeSpan.FromSeconds(10));
+        await RunJobAsync(ahead.Id);
+        var next = await waiting.WaitAsync(TimeSpan.FromSeconds(5));
+
+        Assert.That(next.Items.Single().JobsAhead, Is.Zero);
+    }
+
+    [Test]
     public async Task Builds_GiveWayToConversationJobs()
     {
         var project = await AddProjectAsync(p =>
@@ -296,7 +338,7 @@ public class PlaygroundJobsTests : PlaygroundTestContext
             WithDraft(p);
             p.RequestJob(PlaygroundJobKind.Build, Start);
         });
-        Queue.Enqueue(Guid.NewGuid(), PlaygroundJobKind.Reply);
+        Queue.Enqueue(Guid.NewGuid(), UserId, PlaygroundJobKind.Reply);
 
         var build = RunJobAsync(project.Id);
         await Task.Delay(200);

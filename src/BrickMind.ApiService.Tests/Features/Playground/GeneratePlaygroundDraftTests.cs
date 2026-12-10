@@ -13,7 +13,7 @@ public class GeneratePlaygroundDraftTests : PlaygroundTestContext
     private async Task<Result<PlaygroundProjectDetails>> RequestAsync(Guid id)
     {
         await using var context = Database.CreateContext();
-        var handler = new GeneratePlaygroundDraft.Handler(context, Queue, Inventory(context), Clock);
+        var handler = new GeneratePlaygroundDraft.Handler(context, Queue, Inventory(context), Clock, JobOptions);
         return await handler.HandleAsync(UserId, id, CancellationToken.None);
     }
 

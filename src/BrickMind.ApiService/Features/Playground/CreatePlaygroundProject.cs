@@ -1,8 +1,8 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -38,7 +38,8 @@ public static class CreatePlaygroundProject
         PlaygroundJobQueue queue,
         PartInventory inventory,
         IValidator<Command> validator,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -49,6 +50,12 @@ public static class CreatePlaygroundProject
             if (!validation.IsValid)
             {
                 return Error.Validation(validation.Errors);
+            }
+
+            if (await PlaygroundProjects.CheckJobQuotaAsync(
+                    dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+            {
+                return quota;
             }
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -82,26 +89,21 @@ public static class CreatePlaygroundProject
         {
             app.MapPost("playground/projects", async (
                     Command command,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, command, ct);
 
-                    var result = await handler.HandleAsync(userId, command, ct);
-
-                    return result.IsSuccess
-                        ? Results.Created($"/api/playground/projects/{result.Value.Id}", result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Created($"/api/playground/projects/{value.Id}", value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("CreatePlaygroundProject")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status201Created)
-                .ProducesValidationProblem();
+                .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }
