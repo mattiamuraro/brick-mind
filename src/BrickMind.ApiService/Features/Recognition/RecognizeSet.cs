@@ -112,7 +112,7 @@ public static class RecognizeSet
 
                 if (SetNumber.TryNormalize(guess.SetNumber, out var setNumber))
                 {
-                    var lookup = await catalog.GetOrSynchronizeAsync(setNumber, forceRefresh: false, cancellationToken);
+                    var lookup = await catalog.GetSummaryOrSynchronizeAsync(setNumber, cancellationToken);
                     if (lookup.IsSuccess)
                     {
                         var set = lookup.Value;

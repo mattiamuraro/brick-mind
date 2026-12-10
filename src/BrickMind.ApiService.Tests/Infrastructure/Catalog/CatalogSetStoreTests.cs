@@ -117,6 +117,67 @@ public class CatalogSetStoreTests
     }
 
     [Test]
+    public async Task CachedAndFresh_IsReadWithoutTracking()
+    {
+        await SeedAsync(Data(parts: 3));
+
+        var result = await GetAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Value.Parts, Has.Count.EqualTo(3));
+            Assert.That(_dbContext.ChangeTracker.Entries(), Is.Empty, "nessuno modifica il set: niente tracciamento");
+        });
+    }
+
+    [Test]
+    public async Task Summary_CachedAndFresh_DoesNotCallSourceNorLoadParts()
+    {
+        await SeedAsync(Data(parts: 3));
+
+        var result = await _store.GetSummaryOrSynchronizeAsync(SetNumber, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Value, Is.EqualTo(new CatalogSetSummary(
+                SetNumber, "Millennium Falcon", 2017, 7541, "https://img/cover.jpg", true)));
+            Assert.That(_source.Calls, Is.Zero);
+            Assert.That(_dbContext.ChangeTracker.Entries(), Is.Empty);
+        });
+    }
+
+    [Test]
+    public async Task Summary_NotCached_DownloadsAndPersistsSet()
+    {
+        _source.Next = Data(parts: 2);
+
+        var result = await _store.GetSummaryOrSynchronizeAsync(SetNumber, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Value.Name, Is.EqualTo("Millennium Falcon"));
+            Assert.That(_source.Calls, Is.EqualTo(1));
+            Assert.That(LoadFromDatabase()!.Parts, Has.Count.EqualTo(2));
+        });
+    }
+
+    [Test]
+    public async Task Summary_CachedAndStale_Refreshes()
+    {
+        await SeedAsync(Data());
+        _time.Advance(CacheDuration + TimeSpan.FromMinutes(1));
+        _source.Next = Data(name: "Millennium Falcon UCS");
+
+        var result = await _store.GetSummaryOrSynchronizeAsync(SetNumber, CancellationToken.None);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Value.Name, Is.EqualTo("Millennium Falcon UCS"));
+            Assert.That(_source.Calls, Is.EqualTo(1));
+        });
+    }
+
+    [Test]
     public async Task CachedAndStale_RefreshesAndReplacesParts()
     {
         await SeedAsync(Data());
