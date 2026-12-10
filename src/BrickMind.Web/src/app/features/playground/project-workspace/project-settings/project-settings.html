@@ -1,0 +1,60 @@
+<form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+  <div class="form-field title-field">
+    <label for="project-title">Titolo</label>
+    <input
+      id="project-title"
+      type="text"
+      formControlName="title"
+      [attr.maxlength]="titleMaxLength"
+      aria-describedby="project-title-error"
+      [attr.aria-invalid]="showTitleError()"
+    />
+    @if (showTitleError()) {
+      <p id="project-title-error" class="field-error">Il titolo è obbligatorio (massimo 120 caratteri).</p>
+    }
+  </div>
+
+  <label class="checkbox-field">
+    <input type="checkbox" formControlName="useOwnedPartsOnly" aria-describedby="owned-hint" />
+    Usa solo i pezzi della mia collezione
+  </label>
+  <p id="owned-hint" class="field-hint option-hint">
+    @if (building()) {
+      Il vincolo non si può cambiare mentre il progetto viene generato.
+    } @else if (isCompleted()) {
+      Il vincolo è stato applicato alla generazione e non si può più cambiare.
+    } @else {
+      Vale per le prossime risposte del portale, la prossima bozza e il progetto completo.
+    }
+  </p>
+
+  @if (canChooseHighlight()) {
+    <label class="checkbox-field">
+      <input type="checkbox" formControlName="highlightMissingParts" />
+      Evidenzia i pezzi che mi mancano
+    </label>
+  }
+
+  <div class="actions">
+    <button type="submit" class="btn btn-primary btn-inline" [disabled]="!!busy() || form.pristine">
+      {{ busy() === 'save' ? 'Salvataggio…' : 'Salva' }}
+    </button>
+
+    @if (confirmingDelete()) {
+      <span class="confirm" role="group" aria-labelledby="confirm-delete-text">
+        <span id="confirm-delete-text">Eliminare il progetto e la conversazione?</span>
+        <button type="button" class="btn btn-danger" [disabled]="!!busy()" (click)="delete.emit()">Elimina</button>
+        <button type="button" class="btn btn-secondary" (click)="confirmingDelete.set(false)">Annulla</button>
+      </span>
+    } @else {
+      <button
+        type="button"
+        class="btn btn-secondary btn-danger-outline"
+        [disabled]="!!busy()"
+        (click)="confirmingDelete.set(true)"
+      >
+        Elimina progetto
+      </button>
+    }
+  </div>
+</form>

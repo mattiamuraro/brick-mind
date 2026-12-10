@@ -54,15 +54,10 @@ details.conversation[open] summary {
   margin-bottom: 1rem;
 }
 
-.draft-panel .field-hint,
-.option-hint {
+.draft-panel .field-hint {
   margin: 0.75rem 0;
   font-size: 0.875rem;
   color: var(--bm-text-muted);
-}
-
-.option-hint {
-  margin: -0.75rem 0 1rem;
 }
 
 .preview-placeholder {
@@ -101,8 +96,4 @@ details.conversation[open] summary {
     flex-basis: 100%;
     margin: 0;
   }
-}
-
-.title-field {
-  max-width: 32rem;
 }

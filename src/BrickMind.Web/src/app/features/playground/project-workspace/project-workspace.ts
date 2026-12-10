@@ -11,12 +11,10 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 
 import { toErrorMessage } from '../../../core/http/problem-details';
-import { JobKind, PlaygroundProject, isActiveJob } from '../playground.models';
+import { JobKind, PlaygroundProject, UpdateProjectRequest, isActiveJob } from '../playground.models';
 import { PlaygroundJobs } from '../playground-jobs';
 import { PlaygroundService } from '../playground.service';
 import { BuildPreview } from '../shared/build-preview';
@@ -25,10 +23,7 @@ import { ChatPanel } from '../shared/chat-panel';
 import { DraftCard } from '../shared/draft-card';
 import { JobStatus } from '../shared/job-status';
 import { ProjectStatusBadge } from '../shared/project-status-badge';
-
-export const TITLE_MAX_LENGTH = 120;
-
-
+import { ProjectSettings } from './project-settings/project-settings';
 
 type BusyAction = 'message' | 'draft' | 'build' | 'job' | 'save' | 'delete';
 
@@ -40,7 +35,7 @@ type BusyAction = 'message' | 'draft' | 'build' | 'job' | 'save' | 'delete';
  */
 @Component({
   selector: 'bm-project-workspace',
-  imports: [ReactiveFormsModule, RouterLink, ChatPanel, DraftCard, BuildPreview, BuildView, JobStatus, ProjectStatusBadge],
+  imports: [RouterLink, ChatPanel, DraftCard, BuildPreview, BuildView, JobStatus, ProjectStatusBadge, ProjectSettings],
   templateUrl: './project-workspace.html',
   styleUrl: './project-workspace.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,8 +49,7 @@ export class ProjectWorkspace {
   readonly id = input.required<string>();
 
   private readonly chat = viewChild(ChatPanel);
-
-  protected readonly titleMaxLength = TITLE_MAX_LENGTH;
+  private readonly settings = viewChild(ProjectSettings);
 
   protected readonly resource = httpResource<PlaygroundProject>(
     () => `/api/playground/projects/${encodeURIComponent(this.id())}`,
@@ -80,7 +74,6 @@ export class ProjectWorkspace {
   protected readonly statusMessage = signal<string | null>(null);
   protected readonly confirmingBuild = signal(false);
   protected readonly confirmingRegenerate = signal(false);
-  protected readonly confirmingDelete = signal(false);
 
   protected readonly isCompleted = computed(() => this.project()?.status === 'completed');
   protected readonly hasDraft = computed(() => !!this.project()?.draft);
@@ -121,8 +114,6 @@ export class ProjectWorkspace {
     return ahead === 0 ? 'Il portale ti risponde tra un attimo…' : `In coda: ${ahead} ${ahead === 1 ? 'richiesta' : 'richieste'} prima della tua…`;
   });
 
-  /** Impostazioni applicate per ultime al modulo: evita di cancellare le modifiche a ogni aggiornamento. */
-  private appliedSettings: string | null = null;
   /** Ultimo lavoro visto in corso: serve ad annunciarne la conclusione. */
   private lastActiveKind: JobKind | null = null;
 
@@ -130,25 +121,7 @@ export class ProjectWorkspace {
     this.hasDraft() ? 'Chiedi una modifica alla bozza…' : 'Rispondi alle domande o aggiungi dettagli…',
   );
 
-  // --- Impostazioni ---
-  protected readonly settingsForm = inject(NonNullableFormBuilder).group({
-    title: ['', [Validators.required, Validators.maxLength(TITLE_MAX_LENGTH)]],
-    useOwnedPartsOnly: [false],
-    highlightMissingParts: [false],
-  });
-
-  private readonly useOwnedPartsOnly = toSignal(this.settingsForm.controls.useOwnedPartsOnly.valueChanges, {
-    initialValue: false,
-  });
-
-  protected readonly canChooseHighlight = computed(() => !this.useOwnedPartsOnly());
-
   constructor() {
-    effect(() => {
-      const project = this.project();
-      if (project) this.resetSettings(project);
-    });
-
     // Con un lavoro in corso il controllo dei lavori deve essere attivo (anche se avviato da un'altra scheda).
     effect(() => {
       if (this.jobActive()) untracked(() => void this.jobs.refresh());
@@ -204,18 +177,7 @@ export class ProjectWorkspace {
     await this.run('build', (id) => this.playground.generateBuild(id));
   }
 
-  protected async saveSettings(): Promise<void> {
-    if (this.settingsForm.invalid) {
-      this.settingsForm.markAllAsTouched();
-      return;
-    }
-
-    const { title, useOwnedPartsOnly, highlightMissingParts } = this.settingsForm.getRawValue();
-    const request = {
-      title: title.trim(),
-      useOwnedPartsOnly,
-      highlightMissingParts: useOwnedPartsOnly || highlightMissingParts,
-    };
+  protected async saveSettings(request: UpdateProjectRequest): Promise<void> {
     if (await this.run('save', (id) => this.playground.update(id, request))) {
       this.statusMessage.set('Impostazioni salvate.');
     }
@@ -232,15 +194,10 @@ export class ProjectWorkspace {
       await this.router.navigate(['/playground']);
     } catch (error) {
       this.errorMessage.set(toErrorMessage(error));
-      this.confirmingDelete.set(false);
+      this.settings()?.cancelDelete();
     } finally {
       this.busy.set(null);
     }
-  }
-
-  protected showTitleError(): boolean {
-    const control = this.settingsForm.controls.title;
-    return control.invalid && control.touched;
   }
 
   /** Esegue un'azione sul progetto e ne applica la risposta; restituisce `true` se è riuscita. */
@@ -276,24 +233,5 @@ export class ProjectWorkspace {
     setTimeout(() =>
       document.getElementById('build-title')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' }),
     );
-  }
-
-  private resetSettings(project: PlaygroundProject): void {
-    const locked = project.status === 'completed' || this.isBuilding();
-    const key = JSON.stringify([project.id, project.title, project.useOwnedPartsOnly, project.highlightMissingParts, locked]);
-    if (key === this.appliedSettings) return;
-    this.appliedSettings = key;
-
-    this.settingsForm.reset({
-      title: project.title,
-      useOwnedPartsOnly: project.useOwnedPartsOnly,
-      highlightMissingParts: project.highlightMissingParts,
-    });
-    // Il vincolo sui pezzi ha effetto sulla generazione: non si cambia durante né dopo.
-    if (locked) {
-      this.settingsForm.controls.useOwnedPartsOnly.disable();
-    } else {
-      this.settingsForm.controls.useOwnedPartsOnly.enable();
-    }
   }
 }
