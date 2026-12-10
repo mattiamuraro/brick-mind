@@ -26,7 +26,7 @@ public static class DeletePlaygroundProject
             }
 
             // Il portale smette di lavorare a un progetto che non c'è più.
-            queue.Cancel(command.Id);
+            queue.Cancel(command.Id, command.UserId);
             return Result.Success();
         }
     }

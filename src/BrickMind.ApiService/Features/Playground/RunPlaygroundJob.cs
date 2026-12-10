@@ -55,7 +55,7 @@ public static class RunPlaygroundJob
                 return Result.Success();
             }
 
-            queue.NotifyChanged();
+            queue.NotifyChanged(project.UserId);
 
             var kind = project.JobKind;
             var regenerating = kind == PlaygroundJobKind.Build && project.IsCompleted;
@@ -122,6 +122,7 @@ public static class RunPlaygroundJob
                 return Result.Success();
             }
 
+            queue.NotifyChanged(project.UserId, queueAdvanced: true);
             return outcome;
         }
 
@@ -393,7 +394,7 @@ public static class RunPlaygroundJob
                 await dbContext.SaveChangesAsync(cancellationToken);
                 foreach (var project in pending)
                 {
-                    queue.Enqueue(project.Id, project.JobKind);
+                    queue.Enqueue(project.Id, project.UserId, project.JobKind);
                 }
 
                 if (pending.Count > 0)

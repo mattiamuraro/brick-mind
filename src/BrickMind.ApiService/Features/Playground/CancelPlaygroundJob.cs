@@ -51,7 +51,7 @@ public static class CancelPlaygroundJob
             }
 
             // Ferma il modello se sta già lavorando: il suo esito non verrebbe comunque salvato.
-            queue.Cancel(project.Id);
+            queue.Cancel(project.Id, userId);
 
             return await PlaygroundProjectDetails.CreateAsync(dbContext, project, inventory, cancellationToken);
         }

@@ -47,7 +47,7 @@ public static class RetryPlaygroundJob
 
             project.RetryJob(timeProvider.GetUtcNow().UtcDateTime);
             await dbContext.SaveChangesAsync(cancellationToken);
-            queue.Enqueue(project.Id, project.JobKind);
+            queue.Enqueue(project.Id, project.UserId, project.JobKind);
 
             return await PlaygroundProjectDetails.CreateAsync(dbContext, project, inventory, cancellationToken);
         }

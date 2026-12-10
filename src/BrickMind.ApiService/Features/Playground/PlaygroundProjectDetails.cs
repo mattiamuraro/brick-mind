@@ -325,7 +325,7 @@ internal static class PlaygroundProjects
     {
         project.RequestJob(kind, nowUtc);
         await dbContext.SaveChangesAsync(cancellationToken);
-        queue.Enqueue(project.Id, kind);
+        queue.Enqueue(project.Id, project.UserId, kind);
     }
 
     /// <summary>Progetto completo dell'utente in sola lettura, senza conversazione (immagini e download).</summary>
