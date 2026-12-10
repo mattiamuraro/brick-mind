@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Infrastructure.Playground.BuildEngine;
@@ -68,17 +67,12 @@ public static class GetPlaygroundPreviewImage
         {
             app.MapGet("playground/projects/{id:guid}/preview/image", async (
                     Guid id,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     HttpContext httpContext,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
-
-                    var result = await handler.HandleAsync(new Query(userId, id), ct);
+                    var result = await handler.HandleAsync(new Query(user.Id, id), ct);
                     if (result.IsFailure)
                     {
                         return result.ToProblemDetails();

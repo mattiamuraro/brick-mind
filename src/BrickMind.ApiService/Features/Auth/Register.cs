@@ -63,9 +63,7 @@ public static class Register
                 {
                     var result = await handler.HandleAsync(command, ct);
 
-                    return result.IsSuccess
-                        ? Results.Created("/api/auth/me", result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Created("/api/auth/me", value));
                 })
                 .AllowAnonymous()
                 .RequireRateLimiting(RateLimitPolicies.Auth)

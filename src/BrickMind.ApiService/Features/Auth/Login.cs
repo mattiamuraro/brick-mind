@@ -65,9 +65,7 @@ public static class Login
                 {
                     var result = await handler.HandleAsync(command, ct);
 
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .AllowAnonymous()
                 .RequireRateLimiting(RateLimitPolicies.Auth)

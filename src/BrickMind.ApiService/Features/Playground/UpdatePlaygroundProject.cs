@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
@@ -86,20 +85,13 @@ public static class UpdatePlaygroundProject
             app.MapPut("playground/projects/{id:guid}", async (
                     Guid id,
                     Command command,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, id, command, ct);
 
-                    var result = await handler.HandleAsync(userId, id, command, ct);
-
-                    return result.IsSuccess
-                        ? Results.Ok(result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
                 .WithName("UpdatePlaygroundProject")

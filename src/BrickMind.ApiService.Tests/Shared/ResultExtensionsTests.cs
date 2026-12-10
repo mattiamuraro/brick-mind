@@ -54,4 +54,35 @@ public class ResultExtensionsTests
     {
         Assert.Throws<InvalidOperationException>(() => Result.Success().ToProblemDetails());
     }
+
+    [Test]
+    public void ToHttpResult_OnSuccess_UsesTheSuccessResult()
+    {
+        var http = Result.Success().ToHttpResult(Results.NoContent);
+
+        Assert.That(http, Is.TypeOf<NoContent>());
+    }
+
+    [Test]
+    public void ToHttpResult_WithValue_PassesTheValueToTheSuccessResult()
+    {
+        var http = Result.Success(42).ToHttpResult(value => Results.Ok(value)) as Ok<int>;
+
+        Assert.That(http?.Value, Is.EqualTo(42));
+    }
+
+    [Test]
+    public void ToHttpResult_OnFailure_ReturnsProblemDetailsWithoutCallingTheSuccessResult()
+    {
+        var called = false;
+
+        var http = Result.Failure<int>(Error.NotFound("Code.X", "Assente"))
+            .ToHttpResult(value => { called = true; return Results.Ok(value); }) as ProblemHttpResult;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(called, Is.False);
+            Assert.That(http?.StatusCode, Is.EqualTo(StatusCodes.Status404NotFound));
+        });
+    }
 }

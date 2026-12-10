@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
@@ -37,20 +36,13 @@ public static class DeletePlaygroundProject
         {
             app.MapDelete("playground/projects/{id:guid}", async (
                     Guid id,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(new Command(user.Id, id), ct);
 
-                    var result = await handler.HandleAsync(new Command(userId, id), ct);
-
-                    return result.IsSuccess
-                        ? Results.NoContent()
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(Results.NoContent);
                 })
                 .RequireAuthorization()
                 .WithName("DeletePlaygroundProject")

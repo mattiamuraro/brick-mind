@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Domain.Sets;
 using BrickMind.ApiService.Infrastructure.Catalog;
 using BrickMind.ApiService.Infrastructure.Recognition;
@@ -244,15 +243,10 @@ public static class RecognizeSet
         {
             app.MapPost("recognition/sets", async (
                     HttpRequest request,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
-
                     // Il form viene letto qui e non tramite binding di IFormFile: un corpo oltre il limite
                     // fa fallire la lettura con un'eccezione, che il binding trasformerebbe in un 500.
                     var image = await ReadImageAsync(request, ct);
@@ -261,8 +255,8 @@ public static class RecognizeSet
                         return image.ToProblemDetails();
                     }
 
-                    var result = await handler.HandleAsync(userId, image.Value, ct);
-                    return result.IsSuccess ? Results.Ok(result.Value) : result.ToProblemDetails();
+                    var result = await handler.HandleAsync(user.Id, image.Value, ct);
+                    return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
                 .RequireRateLimiting(RateLimitPolicies.Recognition)

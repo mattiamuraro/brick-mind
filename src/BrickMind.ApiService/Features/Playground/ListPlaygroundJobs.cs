@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using BrickMind.ApiService.Infrastructure.Playground;
@@ -118,16 +117,11 @@ public static class ListPlaygroundJobs
         {
             app.MapGet("playground/jobs", async (
                     string? after,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
-
-                    return Results.Ok(await handler.HandleAsync(userId, after, MaxWait, ct));
+                    return Results.Ok(await handler.HandleAsync(user.Id, after, MaxWait, ct));
                 })
                 .RequireAuthorization()
                 .WithName("ListPlaygroundJobs")

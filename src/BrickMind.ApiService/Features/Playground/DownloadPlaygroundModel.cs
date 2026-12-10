@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using System.Text;
 using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Shared;
@@ -63,20 +62,13 @@ public static class DownloadPlaygroundModel
         {
             app.MapGet("playground/projects/{id:guid}/build/model.ldr", async (
                     Guid id,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(new Query(user.Id, id), ct);
 
-                    var result = await handler.HandleAsync(new Query(userId, id), ct);
-
-                    return result.IsSuccess
-                        ? Results.File(result.Value.Content, ContentType, result.Value.FileName)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.File(value.Content, ContentType, value.FileName));
                 })
                 .RequireAuthorization()
                 .WithName("DownloadPlaygroundModel")

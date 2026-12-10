@@ -1,4 +1,3 @@
-using System.Security.Claims;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
@@ -90,20 +89,13 @@ public static class CreatePlaygroundProject
         {
             app.MapPost("playground/projects", async (
                     Command command,
-                    ClaimsPrincipal principal,
+                    CurrentUser user,
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    if (!principal.TryGetUserId(out var userId))
-                    {
-                        return Results.Unauthorized();
-                    }
+                    var result = await handler.HandleAsync(user.Id, command, ct);
 
-                    var result = await handler.HandleAsync(userId, command, ct);
-
-                    return result.IsSuccess
-                        ? Results.Created($"/api/playground/projects/{result.Value.Id}", result.Value)
-                        : result.ToProblemDetails();
+                    return result.ToHttpResult(value => Results.Created($"/api/playground/projects/{value.Id}", value));
                 })
                 .RequireAuthorization()
                 .RequireRateLimiting(RateLimitPolicies.Playground)
