@@ -32,6 +32,19 @@ var api = builder.AddDotnetProject("apiservice", "../BrickMind.ApiService/BrickM
     .WaitFor(database)
     .WaitForCompletion(migrations);
 
+// Limiti d'uso dell'API (rate limiting per IP/utente e lavori del Playground in corso per utente):
+// attivi di default; "RateLimiting:Enabled"=false e "Playground:MaxActiveJobsPerUser"=0 li spengono
+// (li usano i test di integrazione, che registrano molti utenti dallo stesso indirizzo).
+if (builder.Configuration["RateLimiting:Enabled"] is { Length: > 0 } rateLimiting)
+{
+    api.WithEnvironment("RateLimiting__Enabled", rateLimiting);
+}
+
+if (builder.Configuration["Playground:MaxActiveJobsPerUser"] is { Length: > 0 } maxActiveJobs)
+{
+    api.WithEnvironment("Playground__MaxActiveJobsPerUser", maxActiveJobs);
+}
+
 if (useSampleCatalog)
 {
     api.WithEnvironment("Catalog__Provider", "Sample");

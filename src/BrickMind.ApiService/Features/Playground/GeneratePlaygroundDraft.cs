@@ -3,6 +3,7 @@ using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -17,7 +18,8 @@ public static class GeneratePlaygroundDraft
         AppDbContext dbContext,
         PlaygroundJobQueue queue,
         PartInventory inventory,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -33,6 +35,12 @@ public static class GeneratePlaygroundDraft
             if (PlaygroundProjects.CheckCanAsk(project) is { } error)
             {
                 return error;
+            }
+
+            if (await PlaygroundProjects.CheckJobQuotaAsync(
+                    dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+            {
+                return quota;
             }
 
             await PlaygroundProjects.RequestJobAsync(
@@ -64,11 +72,13 @@ public static class GeneratePlaygroundDraft
                         : result.ToProblemDetails();
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("GeneratePlaygroundDraft")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status202Accepted)
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }

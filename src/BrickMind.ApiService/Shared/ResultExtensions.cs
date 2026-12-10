@@ -30,6 +30,7 @@ public static class ResultExtensions
             ErrorType.Unauthorized => (StatusCodes.Status401Unauthorized, "Non autenticato"),
             ErrorType.Forbidden => (StatusCodes.Status403Forbidden, "Accesso negato"),
             ErrorType.Unavailable => (StatusCodes.Status503ServiceUnavailable, "Servizio non disponibile"),
+            ErrorType.TooManyRequests => (StatusCodes.Status429TooManyRequests, "Troppe richieste"),
             _ => (StatusCodes.Status500InternalServerError, "Errore interno")
         };
 

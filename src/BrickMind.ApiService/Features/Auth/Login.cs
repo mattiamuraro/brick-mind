@@ -70,10 +70,12 @@ public static class Login
                         : result.ToProblemDetails();
                 })
                 .AllowAnonymous()
+                .RequireRateLimiting(RateLimitPolicies.Auth)
                 .WithName("Login")
                 .WithTags("Auth")
                 .Produces<Response>()
                 .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status401Unauthorized);
         }
     }

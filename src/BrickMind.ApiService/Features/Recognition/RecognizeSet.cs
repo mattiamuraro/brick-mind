@@ -265,6 +265,7 @@ public static class RecognizeSet
                     return result.IsSuccess ? Results.Ok(result.Value) : result.ToProblemDetails();
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Recognition)
                 // Upload multipart da una SPA sulla stessa origine: il cookie di autenticazione è
                 // SameSite=Strict, quindi una richiesta cross-site non risulterebbe autenticata.
                 .DisableAntiforgery()
@@ -276,6 +277,7 @@ public static class RecognizeSet
                 .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
                 .Produces<Response>()
                 .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
         }
 

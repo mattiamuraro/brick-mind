@@ -33,6 +33,11 @@ public abstract class PlaygroundTestContext
 
     protected PlaygroundJobQueue Queue { get; private set; } = null!;
 
+    /// <summary>Opzioni delle slice che accodano lavori: senza limite di lavori per utente (i test dedicati lo impostano).</summary>
+    protected PlaygroundOptions JobSettings { get; private set; } = null!;
+
+    protected IOptions<PlaygroundOptions> JobOptions => Microsoft.Extensions.Options.Options.Create(JobSettings);
+
     [SetUp]
     public async Task SetUpContext()
     {
@@ -41,6 +46,7 @@ public abstract class PlaygroundTestContext
         Designer = new FakeBuildDesigner();
         Engine = new FakeBuildEngine();
         Queue = new PlaygroundJobQueue();
+        JobSettings = new PlaygroundOptions { MaxActiveJobsPerUser = 0 };
         UserId = (await AddUserAsync("mario")).Id;
     }
 

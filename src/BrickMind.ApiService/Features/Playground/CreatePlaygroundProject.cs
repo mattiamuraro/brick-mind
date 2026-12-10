@@ -3,6 +3,7 @@ using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -38,7 +39,8 @@ public static class CreatePlaygroundProject
         PlaygroundJobQueue queue,
         PartInventory inventory,
         IValidator<Command> validator,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -49,6 +51,12 @@ public static class CreatePlaygroundProject
             if (!validation.IsValid)
             {
                 return Error.Validation(validation.Errors);
+            }
+
+            if (await PlaygroundProjects.CheckJobQuotaAsync(
+                    dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+            {
+                return quota;
             }
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -98,10 +106,12 @@ public static class CreatePlaygroundProject
                         : result.ToProblemDetails();
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("CreatePlaygroundProject")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status201Created)
-                .ProducesValidationProblem();
+                .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }

@@ -292,6 +292,28 @@ internal static class PlaygroundProjects
         : !project.CanAddMessages ? PlaygroundErrors.ConversationTooLong
         : null;
 
+    /// <summary>
+    /// L'utente può chiedere un altro lavoro del portale: non ha già <paramref name="maxActiveJobs"/>
+    /// lavori in attesa o in corso (su qualunque progetto). <c>0</c> disattiva il limite.
+    /// </summary>
+    public static async Task<Error?> CheckJobQuotaAsync(
+        AppDbContext dbContext,
+        Guid userId,
+        int maxActiveJobs,
+        CancellationToken cancellationToken)
+    {
+        if (maxActiveJobs <= 0)
+        {
+            return null;
+        }
+
+        var active = await dbContext.PlaygroundProjects
+            .Where(p => p.UserId == userId)
+            .CountAsync(p => p.JobState == PlaygroundJobState.Queued || p.JobState == PlaygroundJobState.Running, cancellationToken);
+
+        return active >= maxActiveJobs ? PlaygroundErrors.TooManyJobs(maxActiveJobs) : null;
+    }
+
     /// <summary>Accoda un lavoro del portale e salva il progetto (che il client seguirà).</summary>
     public static async Task RequestJobAsync(
         AppDbContext dbContext,

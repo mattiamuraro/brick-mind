@@ -22,9 +22,14 @@ public sealed class AspireAppFixture
         var ct = cts.Token;
 
         // Catalogo dei set in memoria, riconoscitore e progettista fittizi: i test non chiamano Rebrickable/Brickset,
-        // non richiedono chiavi API e non avviano il container Ollama.
+        // non richiedono chiavi API e non avviano il container Ollama. Limiti d'uso spenti: i test registrano
+        // molti utenti dallo stesso indirizzo in pochi secondi.
         var appHost = await DistributedApplicationTestingBuilder.CreateAsync<Projects.BrickMind_AppHost>(
-            ["Catalog:Provider=Sample", "Recognition:Provider=Sample", "Playground:Provider=Sample"], ct);
+            [
+                "Catalog:Provider=Sample", "Recognition:Provider=Sample", "Playground:Provider=Sample",
+                "RateLimiting:Enabled=false", "Playground:MaxActiveJobsPerUser=0"
+            ],
+            ct);
 
         appHost.Services.AddLogging(logging =>
         {

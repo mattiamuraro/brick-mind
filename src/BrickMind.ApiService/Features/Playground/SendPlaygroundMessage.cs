@@ -4,6 +4,7 @@ using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -31,7 +32,8 @@ public static class SendPlaygroundMessage
         PlaygroundJobQueue queue,
         PartInventory inventory,
         IValidator<Command> validator,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -54,6 +56,12 @@ public static class SendPlaygroundMessage
             if (PlaygroundProjects.CheckCanAsk(project) is { } error)
             {
                 return error;
+            }
+
+            if (await PlaygroundProjects.CheckJobQuotaAsync(
+                    dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+            {
+                return quota;
             }
 
             var now = timeProvider.GetUtcNow().UtcDateTime;
@@ -87,12 +95,14 @@ public static class SendPlaygroundMessage
                         : result.ToProblemDetails();
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("SendPlaygroundMessage")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status202Accepted)
                 .ProducesValidationProblem()
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }

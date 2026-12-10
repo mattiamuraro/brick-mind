@@ -40,6 +40,13 @@ public sealed class PlaygroundOptions
     /// </summary>
     public TimeSpan BuildEngineTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
+    /// <summary>
+    /// Lavori del portale in attesa o in corso consentiti a ogni utente, su tutti i suoi progetti
+    /// (0 = nessun limite): il modello locale esegue una richiesta alla volta e un solo utente
+    /// non deve poter occupare la coda di tutti.
+    /// </summary>
+    public int MaxActiveJobsPerUser { get; set; } = 3;
+
     /// <summary>Messaggi più recenti della conversazione inviati al modello.</summary>
     public int MaxHistoryMessages { get; set; } = 40;
 

@@ -3,6 +3,7 @@ using BrickMind.ApiService.Domain.Playground;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Shared;
 using BrickMind.Data.Playground;
+using Microsoft.Extensions.Options;
 
 namespace BrickMind.ApiService.Features.Playground;
 
@@ -13,7 +14,8 @@ public static class RetryPlaygroundJob
         AppDbContext dbContext,
         PlaygroundJobQueue queue,
         PartInventory inventory,
-        TimeProvider timeProvider)
+        TimeProvider timeProvider,
+        IOptions<PlaygroundOptions> options)
     {
         public async Task<Result<PlaygroundProjectDetails>> HandleAsync(
             Guid userId,
@@ -35,6 +37,12 @@ public static class RetryPlaygroundJob
             if (project.IsCompleted && project.JobKind != PlaygroundJobKind.Build)
             {
                 return PlaygroundErrors.Completed;
+            }
+
+            if (await PlaygroundProjects.CheckJobQuotaAsync(
+                    dbContext, userId, options.Value.MaxActiveJobsPerUser, cancellationToken) is { } quota)
+            {
+                return quota;
             }
 
             project.RetryJob(timeProvider.GetUtcNow().UtcDateTime);
@@ -67,11 +75,13 @@ public static class RetryPlaygroundJob
                         : result.ToProblemDetails();
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Playground)
                 .WithName("RetryPlaygroundJob")
                 .WithTags("Playground")
                 .Produces<PlaygroundProjectDetails>(StatusCodes.Status202Accepted)
                 .ProducesProblem(StatusCodes.Status404NotFound)
-                .ProducesProblem(StatusCodes.Status409Conflict);
+                .ProducesProblem(StatusCodes.Status409Conflict)
+                .ProducesProblem(StatusCodes.Status429TooManyRequests);
         }
     }
 }

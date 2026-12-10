@@ -22,7 +22,7 @@ public class PlaygroundJobsTests : PlaygroundTestContext
     private async Task<Result<PlaygroundProjectDetails>> RetryAsync(Guid id)
     {
         await using var context = Database.CreateContext();
-        return await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock)
+        return await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock, JobOptions)
             .HandleAsync(UserId, id, CancellationToken.None);
     }
 

@@ -8,7 +8,8 @@ public enum ErrorType
     Conflict = 3,
     Unauthorized = 4,
     Forbidden = 5,
-    Unavailable = 6
+    Unavailable = 6,
+    TooManyRequests = 7
 }
 
 /// <summary>
@@ -34,6 +35,9 @@ public sealed record Error(string Code, string Description, ErrorType Type)
 
     /// <summary>Dipendenza esterna non raggiungibile (es. catalogo dei set).</summary>
     public static Error Unavailable(string code, string description) => new(code, description, ErrorType.Unavailable);
+
+    /// <summary>L'utente ha superato un limite d'uso (es. troppi lavori del portale in corso).</summary>
+    public static Error TooManyRequests(string code, string description) => new(code, description, ErrorType.TooManyRequests);
 
     public static Error Validation(IReadOnlyDictionary<string, string[]> errors) =>
         new("General.Validation", "Si sono verificati uno o più errori di validazione.", ErrorType.Validation)

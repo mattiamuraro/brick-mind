@@ -15,7 +15,7 @@ public class SendPlaygroundMessageTests : PlaygroundTestContext
     {
         await using var context = Database.CreateContext();
         var handler = new SendPlaygroundMessage.Handler(
-            context, Queue, Inventory(context), new SendPlaygroundMessage.Validator(), Clock);
+            context, Queue, Inventory(context), new SendPlaygroundMessage.Validator(), Clock, JobOptions);
         return await handler.HandleAsync(userId ?? UserId, id, new SendPlaygroundMessage.Command(content), CancellationToken.None);
     }
 
@@ -213,7 +213,7 @@ public class SendPlaygroundMessageTests : PlaygroundTestContext
 
         await using (var context = Database.CreateContext())
         {
-            var retry = await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock)
+            var retry = await new RetryPlaygroundJob.Handler(context, Queue, Inventory(context), Clock, JobOptions)
                 .HandleAsync(UserId, project.Id, CancellationToken.None);
             Assert.That(retry.Value.Job!.State, Is.EqualTo(PlaygroundJobs.Queued));
         }

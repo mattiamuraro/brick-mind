@@ -68,10 +68,12 @@ public static class Register
                         : result.ToProblemDetails();
                 })
                 .AllowAnonymous()
+                .RequireRateLimiting(RateLimitPolicies.Auth)
                 .WithName("Register")
                 .WithTags("Auth")
                 .Produces<Response>(StatusCodes.Status201Created)
                 .ProducesValidationProblem()
+                .ProducesProblem(StatusCodes.Status429TooManyRequests)
                 .ProducesProblem(StatusCodes.Status409Conflict);
         }
     }

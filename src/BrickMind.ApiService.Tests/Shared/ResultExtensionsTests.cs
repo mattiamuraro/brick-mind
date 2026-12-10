@@ -11,6 +11,7 @@ public class ResultExtensionsTests
     [TestCase(ErrorType.Unauthorized, StatusCodes.Status401Unauthorized)]
     [TestCase(ErrorType.Forbidden, StatusCodes.Status403Forbidden)]
     [TestCase(ErrorType.Unavailable, StatusCodes.Status503ServiceUnavailable)]
+    [TestCase(ErrorType.TooManyRequests, StatusCodes.Status429TooManyRequests)]
     [TestCase(ErrorType.Failure, StatusCodes.Status500InternalServerError)]
     public void ToProblemDetails_MapsErrorTypeToStatusCode(ErrorType type, int expectedStatus)
     {
