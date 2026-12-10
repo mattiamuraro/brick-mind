@@ -1,6 +1,8 @@
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Tests.Features.Playground;
 using BrickMind.Data.Sets;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace BrickMind.ApiService.Tests.Infrastructure.Playground;
 
@@ -10,6 +12,97 @@ public class PartInventoryTests : PlaygroundTestContext
     {
         await using var context = Database.CreateContext();
         return await Inventory(context).GetAsync(userId ?? UserId, CancellationToken.None);
+    }
+
+    private MemoryCache _cache = null!;
+
+    [SetUp]
+    public void CreateCache() => _cache = new MemoryCache(new MemoryCacheOptions());
+
+    [TearDown]
+    public void DisposeCache() => _cache.Dispose();
+
+    private async Task<OwnedParts> GetCachedAsync(Guid? userId = null)
+    {
+        await using var context = Database.CreateContext();
+        return await new PartInventory(context, _cache).GetAsync(userId ?? UserId, CancellationToken.None);
+    }
+
+    private static readonly CatalogSetPart[] RedBricks = [CatalogSetPart.Create("3001", "Brick 2 x 4", "Red", "C91A09", 5, false, null)];
+
+    [Test]
+    public async Task Cached_UnchangedCollection_ReusesTheInventory()
+    {
+        await AddOwnedSetAsync("1-1", 1, RedBricks);
+
+        var first = await GetCachedAsync();
+        var second = await GetCachedAsync();
+
+        Assert.That(second, Is.SameAs(first));
+    }
+
+    [Test]
+    public async Task Cached_AddedSet_RecomputesTheInventory()
+    {
+        await AddOwnedSetAsync("1-1", 1, RedBricks);
+        await GetCachedAsync();
+
+        await AddOwnedSetAsync("2-1", 1, CatalogSetPart.Create("3001", "Brick 2 x 4", "Red", "C91A09", 2, false, null));
+
+        Assert.That((await GetCachedAsync()).QuantityOf("3001", "Red"), Is.EqualTo(7));
+    }
+
+    [Test]
+    public async Task Cached_RemovedOrUpdatedSet_RecomputesTheInventory()
+    {
+        await AddOwnedSetAsync("1-1", 1, RedBricks);
+        await AddOwnedSetAsync("2-1", 1, CatalogSetPart.Create("3020", "Plate 2 x 4", "Black", "05131D", 1, false, null));
+        await GetCachedAsync();
+
+        await using (var context = Database.CreateContext())
+        {
+            var sets = await context.UserSets.ToListAsync();
+            sets.Single(s => s.SetNumber == "1-1").Update(3, null, Start);
+            context.UserSets.Remove(sets.Single(s => s.SetNumber == "2-1"));
+            await context.SaveChangesAsync();
+        }
+
+        var owned = await GetCachedAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(owned.QuantityOf("3001", "Red"), Is.EqualTo(15));
+            Assert.That(owned.QuantityOf("3020", "Black"), Is.Zero);
+        });
+    }
+
+    [Test]
+    public async Task Cached_SetResynchronizedFromTheCatalog_RecomputesTheInventory()
+    {
+        await AddOwnedSetAsync("1-1", 1, RedBricks);
+        await GetCachedAsync();
+
+        await using (var context = Database.CreateContext())
+        {
+            var set = await context.CatalogSets.Include(s => s.Parts).SingleAsync();
+            set.Synchronize("Set 1-1", 2026, 9, null, true, [],
+                [CatalogSetPart.Create("3001", "Brick 2 x 4", "Red", "C91A09", 9, false, null)], Start.AddHours(1));
+            await context.SaveChangesAsync();
+        }
+
+        Assert.That((await GetCachedAsync()).QuantityOf("3001", "Red"), Is.EqualTo(9));
+    }
+
+    [Test]
+    public async Task Cached_IsPerUser()
+    {
+        var other = await AddUserAsync("luigi");
+        await AddOwnedSetAsync("1-1", 1, RedBricks);
+        await GetCachedAsync();
+
+        var theirs = await GetCachedAsync(other.Id);
+
+        Assert.That(theirs.Items, Is.Empty);
     }
 
     [Test]

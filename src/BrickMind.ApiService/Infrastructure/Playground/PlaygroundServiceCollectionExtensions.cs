@@ -20,6 +20,8 @@ public static class PlaygroundServiceCollectionExtensions
     {
         var section = configuration.GetSection(PlaygroundOptions.SectionName);
         services.Configure<PlaygroundOptions>(section);
+        // Cache dell'inventario dei pezzi per utente (vedi PartInventory).
+        services.AddMemoryCache();
         services.AddScoped<PartInventory>();
 
         // Lavori del portale in background: uno alla volta per corsia (il modello locale usa tutta la GPU).

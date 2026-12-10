@@ -1,5 +1,6 @@
 using BrickMind.Data.Sets;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace BrickMind.ApiService.Infrastructure.Playground;
 
@@ -46,10 +47,63 @@ public sealed class OwnedParts
 /// <summary>
 /// Inventario dei pezzi dell'utente ricavato dai set della collezione. A differenza delle statistiche
 /// della dashboard include i ricambi: sono pezzi fisicamente disponibili per una nuova costruzione.
+/// <para>
+/// L'aggregazione (tutti i pezzi di tutti i set, raggruppati per codice e colore) è costosa e serve a ogni
+/// lettura di un progetto completo, a ogni anteprima e a ogni lavoro del portale: il risultato è tenuto in
+/// cache per utente insieme a un'impronta della collezione (set, copie, ultima modifica, ultima
+/// sincronizzazione dei set col catalogo), letta con una query leggera. Se l'impronta cambia (set aggiunto,
+/// modificato o rimosso, pezzi del set aggiornati dal catalogo) l'inventario viene ricalcolato: niente da
+/// invalidare a mano e nessun dato vecchio, anche con più istanze dell'API.
+/// </para>
 /// </summary>
-public sealed class PartInventory(AppDbContext dbContext)
+public sealed class PartInventory(AppDbContext dbContext, IMemoryCache? cache = null)
 {
+    internal static readonly TimeSpan CacheSlidingExpiration = TimeSpan.FromMinutes(10);
+
+    internal static readonly TimeSpan CacheAbsoluteExpiration = TimeSpan.FromHours(1);
+
     public async Task<OwnedParts> GetAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        if (cache is null)
+        {
+            return await LoadAsync(userId, cancellationToken);
+        }
+
+        var stamp = await StampAsync(userId, cancellationToken);
+        var key = CacheKey(userId);
+        if (cache.TryGetValue(key, out CachedInventory? cached) && cached!.Stamp == stamp)
+        {
+            return cached.Parts;
+        }
+
+        var parts = await LoadAsync(userId, cancellationToken);
+        cache.Set(key, new CachedInventory(stamp, parts), new MemoryCacheEntryOptions
+        {
+            SlidingExpiration = CacheSlidingExpiration,
+            AbsoluteExpirationRelativeToNow = CacheAbsoluteExpiration
+        });
+        return parts;
+    }
+
+    internal static string CacheKey(Guid userId) => $"playground:inventory:{userId:N}";
+
+    /// <summary>Impronta della collezione: cambia a ogni modifica che può cambiare l'inventario.</summary>
+    private async Task<CollectionStamp> StampAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        var stamp = await dbContext.UserSets
+            .AsNoTracking()
+            .Where(us => us.UserId == userId)
+            .GroupBy(_ => 1)
+            .Select(g => new CollectionStamp(
+                g.Count(),
+                g.Sum(us => (long)us.Quantity),
+                g.Max(us => us.UpdatedAtUtc),
+                g.Max(us => us.Set!.LastSyncedUtc)))
+            .SingleOrDefaultAsync(cancellationToken);
+        return stamp ?? CollectionStamp.Empty;
+    }
+
+    private async Task<OwnedParts> LoadAsync(Guid userId, CancellationToken cancellationToken)
     {
         var parts = await (
                 from us in dbContext.UserSets
@@ -68,4 +122,11 @@ public sealed class PartInventory(AppDbContext dbContext)
 
         return new OwnedParts(parts.Where(p => p.Quantity > 0));
     }
+
+    private sealed record CollectionStamp(int Sets, long Copies, DateTime LastChangeUtc, DateTime LastSyncUtc)
+    {
+        public static readonly CollectionStamp Empty = new(0, 0, DateTime.MinValue, DateTime.MinValue);
+    }
+
+    private sealed record CachedInventory(CollectionStamp Stamp, OwnedParts Parts);
 }
