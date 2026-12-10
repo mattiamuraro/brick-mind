@@ -1,4 +1,4 @@
-import { DecimalPipe, DOCUMENT } from '@angular/common';
+import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
@@ -10,11 +10,12 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { debounceTime, map } from 'rxjs';
 
+import { storedSignal } from '../../../core/storage/stored-signal';
 import {
   DEFAULT_FILTERS,
   filtersFromQueryParams,
@@ -46,7 +47,6 @@ const FILTER_DEBOUNCE_MS = 300;
 export class SetList {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly storage = inject(DOCUMENT).defaultView?.localStorage;
 
   private readonly initial = filtersFromQueryParams(this.route.snapshot.queryParams);
 
@@ -113,7 +113,7 @@ export class SetList {
     return result ? Math.max(1, Math.ceil(result.totalCount / result.pageSize)) : 1;
   });
 
-  protected readonly viewMode = signal<ViewMode>(this.readViewMode());
+  protected readonly viewMode = storedSignal<ViewMode>(VIEW_MODE_STORAGE_KEY, ['list', 'grid'], 'list');
 
   constructor() {
     // Mantiene la query string allineata ai filtri (link condivisibili, ritorno dal dettaglio).
@@ -121,11 +121,6 @@ export class SetList {
       const queryParams = filtersToQueryParams(this.filters());
       untracked(() => void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true }));
     });
-
-    // Ricorda l'ultima modalità di visualizzazione scelta.
-    toObservable(this.viewMode)
-      .pipe(takeUntilDestroyed())
-      .subscribe((mode) => this.storage?.setItem(VIEW_MODE_STORAGE_KEY, mode));
   }
 
   protected setViewMode(mode: ViewMode): void {
@@ -141,13 +136,5 @@ export class SetList {
     const { setNumber, name, availability } = DEFAULT_FILTERS;
     this.form.patchValue({ setNumber, name, availability });
     this.partsSelection.set({ min: null, max: null });
-  }
-
-  private readViewMode(): ViewMode {
-    try {
-      return this.storage?.getItem(VIEW_MODE_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
-    } catch {
-      return 'list';
-    }
   }
 }

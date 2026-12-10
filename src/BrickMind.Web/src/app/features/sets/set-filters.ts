@@ -1,5 +1,6 @@
 import { Params } from '@angular/router';
 
+import { intParam, oneOfParam, textParam } from '../../core/routing/query-params';
 import { Availability, SetFilters, SetSort } from './sets.models';
 
 export const DEFAULT_FILTERS: SetFilters = {
@@ -17,24 +18,16 @@ export const PAGE_SIZE = 24;
 const SORTS: readonly SetSort[] = ['-added', 'added', 'name', '-name', 'setNumber', 'parts', '-parts'];
 const AVAILABILITIES: readonly Availability[] = ['all', 'available', 'unavailable'];
 
-function toInt(value: unknown, min: number): number | null {
-  const parsed = typeof value === 'string' && value !== '' ? Number(value) : NaN;
-  return Number.isInteger(parsed) && parsed >= min ? parsed : null;
-}
-
 /** Legge i filtri dalla query string (valori non validi → default). */
 export function filtersFromQueryParams(params: Params): SetFilters {
-  const sort = params['sort'];
-  const availability = params['availability'];
-
   return {
-    setNumber: typeof params['setNumber'] === 'string' ? params['setNumber'] : '',
-    name: typeof params['name'] === 'string' ? params['name'] : '',
-    availability: AVAILABILITIES.includes(availability) ? availability : DEFAULT_FILTERS.availability,
-    sort: SORTS.includes(sort) ? sort : DEFAULT_FILTERS.sort,
-    minParts: toInt(params['minParts'], 0),
-    maxParts: toInt(params['maxParts'], 0),
-    page: toInt(params['page'], 1) ?? 1,
+    setNumber: textParam(params, 'setNumber'),
+    name: textParam(params, 'name'),
+    availability: oneOfParam(params, 'availability', AVAILABILITIES, DEFAULT_FILTERS.availability),
+    sort: oneOfParam(params, 'sort', SORTS, DEFAULT_FILTERS.sort),
+    minParts: intParam(params, 'minParts', 0),
+    maxParts: intParam(params, 'maxParts', 0),
+    page: intParam(params, 'page', 1) ?? 1,
   };
 }
 
