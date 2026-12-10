@@ -177,11 +177,25 @@ public class PlaygroundProjectTests
             Assert.That(project.CanAddMessages, Is.False);
             Assert.That(project.Title, Is.EqualTo("Faro finito"));
             Assert.That(project.PartCount, Is.EqualTo(42));
+            Assert.That(project.BuildVersion, Is.EqualTo(1));
             Assert.That(project.CoverColorRgb, Is.EqualTo("C91A09"), "resta il colore della bozza");
             Assert.That(() => project.AddMessage(PlaygroundMessageRole.User, "x", Later), Throws.InvalidOperationException);
             Assert.That(() => project.SetDraft("{}", "x", 1, null, Later), Throws.InvalidOperationException);
             Assert.That(() => project.ApplyReply(true, null, Later), Throws.InvalidOperationException);
         });
+    }
+
+    [Test]
+    public void Complete_Regeneration_IncrementsTheBuildVersion()
+    {
+        var project = NewProject();
+        project.SetDraft("{}", "Faro", 100, "C91A09", Now);
+        Assert.That(project.BuildVersion, Is.Zero);
+
+        project.Complete("{\"steps\":[]}", "Faro", 42, null, Later);
+        project.Complete("{\"steps\":[]}", "Faro", 40, null, Later);
+
+        Assert.That(project.BuildVersion, Is.EqualTo(2));
     }
 
     [Test]

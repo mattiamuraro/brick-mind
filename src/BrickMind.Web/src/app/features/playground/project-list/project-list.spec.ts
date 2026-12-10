@@ -51,6 +51,7 @@ describe('ProjectList', () => {
       id: 'p2',
       title: 'Astronave',
       status: 'completed',
+      buildVersion: 2,
       partCount: 1200,
       coverColorRgb: null,
       useOwnedPartsOnly: true,
@@ -95,7 +96,7 @@ describe('ProjectList', () => {
     expect(cards[0].querySelector('img')).toBeNull();
     expect(cards[0].querySelector('.studs')).not.toBeNull();
     const render = cards[1].querySelector<HTMLImageElement>('img.render')!;
-    expect(render.getAttribute('src')).toBe('/api/playground/projects/p2/build/image');
+    expect(render.getAttribute('src')).toBe('/api/playground/projects/p2/build/image?v=2');
     expect(render.alt).toBe('');
 
     render.dispatchEvent(new Event('error'));

@@ -128,7 +128,7 @@ export class ProjectList {
 
   protected coverImage(item: PlaygroundProjectListItem): string {
     return item.status === 'completed'
-      ? buildImageUrl(item.id)
+      ? buildImageUrl(item.id, item.buildVersion)
       : previewImageUrl(item.id, item.previewVersion, item.useOwnedPartsOnly);
   }
 

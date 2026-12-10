@@ -32,6 +32,25 @@ public sealed class OwnedParts
 
     public static readonly OwnedParts Empty = new([]);
 
+    private string? _fingerprint;
+
+    /// <summary>
+    /// Impronta del contenuto (pezzi, colori e quantità): uguale per inventari uguali. Serve come chiave
+    /// di cache per ciò che dipende dai pezzi disponibili (es. l'anteprima con i soli pezzi propri).
+    /// </summary>
+    public string Fingerprint => _fingerprint ??= ComputeFingerprint();
+
+    private string ComputeFingerprint()
+    {
+        var content = new System.Text.StringBuilder();
+        foreach (var (key, part) in _byKey.OrderBy(e => e.Key.Item1, StringComparer.Ordinal).ThenBy(e => e.Key.Item2, StringComparer.Ordinal))
+        {
+            content.Append(key.Item1).Append('|').Append(key.Item2).Append('|').Append(part.Quantity).Append(';');
+        }
+
+        return Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content.ToString())), 0, 12);
+    }
+
     /// <summary>Inventario dalla riga più abbondante.</summary>
     public IReadOnlyList<InventoryPart> Items { get; }
 

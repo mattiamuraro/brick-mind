@@ -130,7 +130,12 @@ public sealed record PartAvailabilitySummary(int RequiredPartCount, int MissingP
 /// Il progetto ha il modello verificato dal motore: immagini dei passi e file LDraw disponibili.
 /// </param>
 /// <param name="Warnings">Adattamenti applicati dal motore per rendere il modello costruibile.</param>
+/// <param name="Version">
+/// Versione del progetto completo (cambia a ogni rigenerazione): va nell'indirizzo delle immagini
+/// (<c>playground/projects/{id}/build/image?v=…</c>), che così restano in cache finché non cambia.
+/// </param>
 public sealed record BuildDetails(
+    int Version,
     string Title,
     string Description,
     string? Dimensions,
@@ -211,7 +216,7 @@ public sealed record PlaygroundProjectDetails(
                     m.CreatedAtUtc))
                 .ToList(),
             DesignJson.Deserialize<DesignDraft>(project.DraftJson),
-            plan is null ? null : ToDetails(plan, owned, ShowsAvailability(project)),
+            plan is null ? null : ToDetails(plan, project.BuildVersion, owned, ShowsAvailability(project)),
             job,
             project.CreatedAtUtc,
             project.UpdatedAtUtc);
@@ -220,7 +225,7 @@ public sealed record PlaygroundProjectDetails(
     internal static bool ShowsAvailability(PlaygroundProject project) =>
         project.UseOwnedPartsOnly || project.HighlightMissingParts;
 
-    private static BuildDetails ToDetails(BuildPlan plan, OwnedParts owned, bool showAvailability)
+    private static BuildDetails ToDetails(BuildPlan plan, int version, OwnedParts owned, bool showAvailability)
     {
         var parts = plan.Parts.Select(p => ToDetails(p, owned, showAvailability)).ToList();
         var steps = plan.Steps
@@ -239,6 +244,7 @@ public sealed record PlaygroundProjectDetails(
             : null;
 
         return new BuildDetails(
+            version,
             plan.Title,
             plan.Description,
             plan.Dimensions,

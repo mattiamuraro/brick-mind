@@ -23,6 +23,7 @@ public static class PlaygroundServiceCollectionExtensions
         // Cache dell'inventario dei pezzi per utente (vedi PartInventory).
         services.AddMemoryCache();
         services.AddScoped<PartInventory>();
+        services.AddSingleton<PlaygroundImageCache>();
 
         // Lavori del portale in background: uno alla volta per corsia (il modello locale usa tutta la GPU).
         services.AddSingleton<PlaygroundJobQueue>();

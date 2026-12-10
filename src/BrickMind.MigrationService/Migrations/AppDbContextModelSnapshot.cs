@@ -65,6 +65,9 @@ namespace BrickMind.MigrationService.Migrations
                     b.Property<string>("BuildJson")
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<int>("BuildVersion")
+                        .HasColumnType("int");
+
                     b.Property<string>("CoverColorRgb")
                         .HasMaxLength(6)
                         .HasColumnType("nchar(6)")

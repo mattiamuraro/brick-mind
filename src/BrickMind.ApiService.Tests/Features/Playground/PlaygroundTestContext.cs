@@ -36,6 +36,9 @@ public abstract class PlaygroundTestContext
     /// <summary>Opzioni delle slice che accodano lavori: senza limite di lavori per utente (i test dedicati lo impostano).</summary>
     protected PlaygroundOptions JobSettings { get; private set; } = null!;
 
+    /// <summary>Immagini già disegnate (nuova per ogni test).</summary>
+    protected PlaygroundImageCache Images { get; private set; } = null!;
+
     protected IOptions<PlaygroundOptions> JobOptions => Microsoft.Extensions.Options.Options.Create(JobSettings);
 
     [SetUp]
@@ -47,11 +50,16 @@ public abstract class PlaygroundTestContext
         Engine = new FakeBuildEngine();
         Queue = new PlaygroundJobQueue();
         JobSettings = new PlaygroundOptions { MaxActiveJobsPerUser = 0 };
+        Images = new PlaygroundImageCache(Microsoft.Extensions.Options.Options.Create(new PlaygroundOptions()));
         UserId = (await AddUserAsync("mario")).Id;
     }
 
     [TearDown]
-    public void TearDownContext() => Database.Dispose();
+    public void TearDownContext()
+    {
+        Images.Dispose();
+        Database.Dispose();
+    }
 
     protected async Task<User> AddUserAsync(string name)
     {

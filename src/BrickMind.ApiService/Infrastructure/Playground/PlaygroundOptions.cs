@@ -47,6 +47,9 @@ public sealed class PlaygroundOptions
     /// </summary>
     public int MaxActiveJobsPerUser { get; set; } = 3;
 
+    /// <summary>Memoria massima (MB) per le immagini SVG già disegnate dal motore (vedi PlaygroundImageCache).</summary>
+    public int ImageCacheSizeMegabytes { get; set; } = 64;
+
     /// <summary>Messaggi più recenti della conversazione inviati al modello.</summary>
     public int MaxHistoryMessages { get; set; } = 40;
 

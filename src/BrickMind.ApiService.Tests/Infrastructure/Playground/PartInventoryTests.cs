@@ -147,6 +147,23 @@ public class PartInventoryTests : PlaygroundTestContext
     }
 
     [Test]
+    public void Fingerprint_DependsOnlyOnTheContent()
+    {
+        InventoryPart Part(string number, string color, long quantity) => new(number, "Brick", color, null, null, quantity);
+
+        var a = new OwnedParts([Part("3001", "Red", 5), Part("3020", "Black", 1)]);
+        var sameReordered = new OwnedParts([Part("3020", "black", 1), Part("3001", "RED", 5)]);
+        var moreBricks = new OwnedParts([Part("3001", "Red", 6), Part("3020", "Black", 1)]);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(sameReordered.Fingerprint, Is.EqualTo(a.Fingerprint));
+            Assert.That(moreBricks.Fingerprint, Is.Not.EqualTo(a.Fingerprint));
+            Assert.That(OwnedParts.Empty.Fingerprint, Is.Not.EqualTo(a.Fingerprint));
+        });
+    }
+
+    [Test]
     public void OwnedParts_MergesDuplicateKeys()
     {
         var owned = new OwnedParts(

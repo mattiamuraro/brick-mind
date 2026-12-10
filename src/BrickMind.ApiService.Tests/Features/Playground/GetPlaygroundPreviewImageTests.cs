@@ -14,7 +14,7 @@ public class GetPlaygroundPreviewImageTests : PlaygroundTestContext
     private async Task<Result<string>> ImageAsync(Guid id, Guid? userId = null)
     {
         await using var context = Database.CreateContext();
-        return await new GetPlaygroundPreviewImage.Handler(context, Engine, Inventory(context))
+        return await new GetPlaygroundPreviewImage.Handler(context, Engine, Inventory(context), Images)
             .HandleAsync(new GetPlaygroundPreviewImage.Query(userId ?? UserId, id), CancellationToken.None);
     }
 
@@ -48,6 +48,53 @@ public class GetPlaygroundPreviewImageTests : PlaygroundTestContext
         await ImageAsync(project.Id);
 
         Assert.That(Engine.Previews.Single().Inventory, Is.EqualTo(new[] { new EngineInventoryItem("3001", "Red", 6) }));
+    }
+
+    [Test]
+    public async Task SameSketch_IsDrawnOnce_NewSketchOrTitleIsDrawnAgain()
+    {
+        var project = await AddProjectAsync(WithSketch);
+        await ImageAsync(project.Id);
+        await ImageAsync(project.Id);
+        Assert.That(Engine.Previews, Has.Count.EqualTo(1));
+
+        await using (var context = Database.CreateContext())
+        {
+            var saved = await context.PlaygroundProjects.FindAsync(project.Id);
+            saved!.SetPreview(DesignJson.Serialize(FakeBuildDesigner.Sketch), Start);
+            await context.SaveChangesAsync();
+        }
+
+        await ImageAsync(project.Id);
+        Assert.That(Engine.Previews, Has.Count.EqualTo(2), "nuova versione dello schizzo");
+
+        await using (var context = Database.CreateContext())
+        {
+            var saved = await context.PlaygroundProjects.FindAsync(project.Id);
+            saved!.Rename("Faro bianco", Start);
+            await context.SaveChangesAsync();
+        }
+
+        await ImageAsync(project.Id);
+        Assert.That(Engine.Previews.Last().Title, Is.EqualTo("Faro bianco, anteprima"));
+    }
+
+    [Test]
+    public async Task UseOwnedPartsOnly_NewPartsInTheCollection_DrawAgain()
+    {
+        await AddOwnedSetAsync("1-1", 1, CatalogSetPart.Create("3001", "Brick 2 x 4", "Red", "C91A09", 6, false, null));
+        var project = await AddProjectAsync(WithSketch, useOwnedPartsOnly: true);
+        await ImageAsync(project.Id);
+        await ImageAsync(project.Id);
+
+        await AddOwnedSetAsync("2-1", 1, CatalogSetPart.Create("3020", "Plate 2 x 4", "Black", "05131D", 2, false, null));
+        await ImageAsync(project.Id);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Engine.Previews, Has.Count.EqualTo(2));
+            Assert.That(Engine.Previews.Last().Inventory, Has.Count.EqualTo(2));
+        });
     }
 
     [Test]

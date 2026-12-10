@@ -102,6 +102,12 @@ public sealed class PlaygroundProject
     public string? BuildJson { get; private set; }
 
     /// <summary>
+    /// Numero di progetti completi generati (0 = nessuno): cambia a ogni rigenerazione e rende univoco
+    /// l'indirizzo delle immagini del modello e dei passi.
+    /// </summary>
+    public int BuildVersion { get; private set; }
+
+    /// <summary>
     /// Riepilogo (JSON) di ciò che l'utente ha deciso durante l'ideazione: il portale lo aggiorna a ogni risposta
     /// e lo rilegge al turno successivo, così non rifà domande già risolte.
     /// </summary>
@@ -360,6 +366,7 @@ public sealed class PlaygroundProject
         ClearJob();
 
         BuildJson = buildJson;
+        BuildVersion++;
         Status = PlaygroundProjectStatus.Completed;
         PartCount = Math.Max(0, partCount);
         CoverColorRgb = NormalizeColor(coverColorRgb) ?? CoverColorRgb;

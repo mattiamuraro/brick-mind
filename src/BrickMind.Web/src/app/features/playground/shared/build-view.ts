@@ -20,7 +20,7 @@ export class BuildView {
   readonly build = input.required<Build>();
   readonly projectId = input.required<string>();
 
-  protected readonly modelImage = computed(() => buildImageUrl(this.projectId()));
+  protected readonly modelImage = computed(() => buildImageUrl(this.projectId(), this.build().version));
   protected readonly downloadUrl = computed(() => modelDownloadUrl(this.projectId()));
   protected readonly fileName = computed(() => `${this.build().title}.ldr`);
 
@@ -45,7 +45,7 @@ export class BuildView {
   }
 
   protected stepImage(step: number): string {
-    return buildImageUrl(this.projectId(), step);
+    return buildImageUrl(this.projectId(), this.build().version, step);
   }
 
   protected imageFailed(url: string): void {

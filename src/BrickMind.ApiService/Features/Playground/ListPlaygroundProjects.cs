@@ -54,6 +54,7 @@ public static class ListPlaygroundProjects
         int PartCount,
         int DraftVersion,
         int PreviewVersion,
+        int BuildVersion,
         string? CoverColorRgb,
         bool UseOwnedPartsOnly,
         JobSummary? Job,
@@ -108,6 +109,7 @@ public static class ListPlaygroundProjects
                     p.PartCount,
                     p.DraftVersion,
                     p.PreviewVersion,
+                    p.BuildVersion,
                     p.CoverColorRgb,
                     p.UseOwnedPartsOnly,
                     p.JobKind,
@@ -125,6 +127,7 @@ public static class ListPlaygroundProjects
                     p.PartCount,
                     p.DraftVersion,
                     p.PreviewVersion,
+                    p.BuildVersion,
                     p.CoverColorRgb,
                     p.UseOwnedPartsOnly,
                     PlaygroundJobs.StateToApi(p.JobState) is { } state

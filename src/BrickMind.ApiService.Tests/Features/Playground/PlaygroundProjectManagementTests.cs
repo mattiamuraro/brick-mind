@@ -85,6 +85,7 @@ public class PlaygroundProjectManagementTests : PlaygroundTestContext
         Assert.Multiple(() =>
         {
             Assert.That(highlight.Value.Build!.Availability, Is.Not.Null);
+            Assert.That(highlight.Value.Build.Version, Is.EqualTo(1));
             Assert.That(constraint.Error, Is.EqualTo(PlaygroundErrors.OwnedPartsLocked));
         });
     }

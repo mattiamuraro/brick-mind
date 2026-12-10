@@ -1,9 +1,12 @@
 const BASE_URL = '/api/playground/projects';
 
-/** Immagine SVG del modello finito o, con `step`, di un passo delle istruzioni. */
-export function buildImageUrl(projectId: string, step?: number): string {
-  const url = `${BASE_URL}/${encodeURIComponent(projectId)}/build/image`;
-  return step === undefined ? url : `${url}?step=${step}`;
+/**
+ * Immagine SVG del modello finito o, con `step`, di un passo delle istruzioni. La versione del progetto
+ * completo fa parte dell'indirizzo: l'immagine resta in cache finché il progetto non viene rigenerato.
+ */
+export function buildImageUrl(projectId: string, version: number, step?: number): string {
+  const url = `${BASE_URL}/${encodeURIComponent(projectId)}/build/image?v=${version}`;
+  return step === undefined ? url : `${url}&step=${step}`;
 }
 
 /**

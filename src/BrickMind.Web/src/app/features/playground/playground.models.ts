@@ -97,6 +97,8 @@ export interface PartAvailability {
 
 /** Progetto completo: istruzioni passo passo e distinta dei pezzi. */
 export interface Build {
+  /** Versione del progetto completo (cambia a ogni rigenerazione): fa parte dell'indirizzo delle immagini. */
+  version: number;
   title: string;
   description: string;
   dimensions: string | null;
@@ -143,6 +145,8 @@ export interface PlaygroundProjectListItem {
   draftVersion: number;
   /** Versione dell'anteprima (0 = nessuna). */
   previewVersion: number;
+  /** Versione del progetto completo (0 = non ancora generato). */
+  buildVersion: number;
   coverColorRgb: string | null;
   useOwnedPartsOnly: boolean;
   job: JobSummary | null;
