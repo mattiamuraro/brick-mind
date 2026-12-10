@@ -41,6 +41,7 @@ public static class LookupCatalogSet
                     return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Catalog)
                 .WithName("LookupCatalogSet")
                 .WithTags("Catalog")
                 .Produces<CatalogSetDetails>()

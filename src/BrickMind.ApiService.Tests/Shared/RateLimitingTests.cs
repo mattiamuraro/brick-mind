@@ -48,6 +48,7 @@ public class RateLimitingTests
             Assert.That(options.AuthPermitLimit, Is.GreaterThan(0));
             Assert.That(options.RecognitionPermitLimit, Is.GreaterThan(0));
             Assert.That(options.PlaygroundPermitLimit, Is.GreaterThan(0));
+            Assert.That(options.CatalogPermitLimit, Is.GreaterThan(0));
         });
     }
 

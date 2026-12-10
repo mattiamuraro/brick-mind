@@ -96,6 +96,7 @@ public static class GetSetPriceComparison
                     return result.ToHttpResult(value => Results.Ok(value));
                 })
                 .RequireAuthorization()
+                .RequireRateLimiting(RateLimitPolicies.Catalog)
                 .WithName("GetSetPriceComparison")
                 .WithTags("Catalog")
                 .Produces<Response>()

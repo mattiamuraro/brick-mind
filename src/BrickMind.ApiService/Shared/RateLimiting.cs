@@ -18,6 +18,9 @@ public static class RateLimitPolicies
 
     /// <summary>Richieste di lavori al portale del Playground: per utente.</summary>
     public const string Playground = "playground";
+
+    /// <summary>Ricerca nel catalogo e confronto prezzi: per utente, ogni richiesta può chiamare provider esterni con quote API.</summary>
+    public const string Catalog = "catalog";
 }
 
 /// <summary>Configurazione della sezione <c>RateLimiting</c>.</summary>
@@ -39,6 +42,10 @@ public sealed class RateLimitingOptions
     public int PlaygroundPermitLimit { get; set; } = 20;
 
     public TimeSpan PlaygroundWindow { get; set; } = TimeSpan.FromMinutes(1);
+
+    public int CatalogPermitLimit { get; set; } = 30;
+
+    public TimeSpan CatalogWindow { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>
     /// Reti (CIDR) dei proxy di cui si accetta <c>X-Forwarded-For</c>; vuoto = <see cref="DefaultTrustedProxyNetworks"/>.
@@ -81,7 +88,7 @@ public static class RateLimitingExtensions
         "Hai fatto troppe richieste in poco tempo. Attendi qualche istante e riprova.";
 
     /// <summary>
-    /// Limiti per indirizzo IP (endpoint anonimi) e per utente (endpoint che usano i modelli locali).
+    /// Limiti per indirizzo IP (endpoint anonimi) e per utente (endpoint che usano i modelli locali o provider esterni).
     /// Il rifiuto è un 429 in formato ProblemDetails con l'intestazione <c>Retry-After</c>.
     /// </summary>
     public static IServiceCollection AddApiRateLimiting(this IServiceCollection services, IConfiguration configuration)
@@ -106,6 +113,10 @@ public static class RateLimitingExtensions
 
             limiter.AddPolicy(RateLimitPolicies.Playground, context => options.Enabled
                 ? FixedWindow(UserPartition(context), options.PlaygroundPermitLimit, options.PlaygroundWindow)
+                : RateLimitPartition.GetNoLimiter("disabled"));
+
+            limiter.AddPolicy(RateLimitPolicies.Catalog, context => options.Enabled
+                ? FixedWindow(UserPartition(context), options.CatalogPermitLimit, options.CatalogWindow)
                 : RateLimitPartition.GetNoLimiter("disabled"));
         });
 
