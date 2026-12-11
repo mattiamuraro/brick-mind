@@ -80,6 +80,42 @@ public sealed class RebrickableClient(HttpClient httpClient, IOptions<CatalogOpt
         return parts;
     }
 
+    /// <summary>Dettaglio di un pezzo (codici sugli altri cataloghi), oppure <c>null</c> se non esiste.</summary>
+    public async Task<RebrickablePartDetails?> GetPartAsync(string partNumber, CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest($"lego/parts/{Uri.EscapeDataString(partNumber)}/");
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+
+        if (response.StatusCode == HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<RebrickablePartDetails>(JsonOptions, cancellationToken);
+    }
+
+    /// <summary>Id BrickLink di ogni colore Rebrickable che ne ha uno (tutti i colori stanno in una pagina).</summary>
+    public async Task<IReadOnlyDictionary<int, int>> GetBrickLinkColorIdsAsync(CancellationToken cancellationToken)
+    {
+        using var request = CreateRequest("lego/colors/?page_size=1000");
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var page = await response.Content.ReadFromJsonAsync<RebrickablePage<RebrickableColorDetails>>(JsonOptions, cancellationToken);
+        var ids = new Dictionary<int, int>();
+        foreach (var color in page?.Results ?? [])
+        {
+            // Le liste possono contenere null (es. per Peeron): si prende il primo id BrickLink valorizzato.
+            if (color.ExternalIds?.GetValueOrDefault("BrickLink")?.ExtIds?.FirstOrDefault(id => id is not null) is { } brickLinkId)
+            {
+                ids[color.Id] = brickLinkId;
+            }
+        }
+
+        return ids;
+    }
+
     /// <summary>
     /// Il link alla pagina successiva arriva dalla risposta: si segue solo se resta nell'API di Rebrickable,
     /// perché la richiesta porta con sé la chiave API.
@@ -131,3 +167,16 @@ public sealed record RebrickableInventoryPart(
 public sealed record RebrickablePart(string PartNum, string Name, string? PartImgUrl);
 
 public sealed record RebrickableColor(int Id, string Name, string? Rgb);
+
+/// <param name="ExternalIds">Codici del pezzo sugli altri cataloghi, es. <c>{"BrickLink": ["3001"]}</c>.</param>
+public sealed record RebrickablePartDetails(
+    string PartNum,
+    string Name,
+    IReadOnlyDictionary<string, IReadOnlyList<string>>? ExternalIds);
+
+public sealed record RebrickableColorDetails(
+    int Id,
+    string Name,
+    IReadOnlyDictionary<string, RebrickableExternalColorIds>? ExternalIds);
+
+public sealed record RebrickableExternalColorIds(IReadOnlyList<int?>? ExtIds);

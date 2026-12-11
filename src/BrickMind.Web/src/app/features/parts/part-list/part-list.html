@@ -1,0 +1,220 @@
+<header class="page-header">
+  <div>
+    <h1>Pezzi</h1>
+    <p class="page-subtitle">
+      Tutti i pezzi esistenti, in produzione e ritirati, con quelli che possiedi.
+    </p>
+  </div>
+</header>
+
+<form class="filters" [formGroup]="form" role="search" aria-label="Filtra i pezzi">
+  <div class="form-field search-field">
+    <label for="filter-search">Cerca</label>
+    <input
+      id="filter-search"
+      type="search"
+      formControlName="search"
+      placeholder="es. 3001 oppure Brick 2 x 4"
+      autocomplete="off"
+    />
+  </div>
+
+  <div class="form-field">
+    <label for="filter-category">Categoria</label>
+    <select id="filter-category" formControlName="category">
+      <option value="">Tutte</option>
+      @for (category of categories.value(); track category.id) {
+        <option [value]="category.id.toString()">
+          {{ category.name }} ({{ category.partCount | number }})
+        </option>
+      }
+    </select>
+  </div>
+
+  <fieldset class="segmented">
+    <legend>Produzione</legend>
+    <div class="segmented-options">
+      <label><input type="radio" formControlName="status" value="all" /><span>Tutti</span></label>
+      <label
+        ><input type="radio" formControlName="status" value="inProduction" /><span
+          >In produzione</span
+        ></label
+      >
+      <label
+        ><input type="radio" formControlName="status" value="retired" /><span
+          >Fuori produzione</span
+        ></label
+      >
+    </div>
+  </fieldset>
+
+  <div class="form-field">
+    <label for="filter-sort">Ordina per</label>
+    <select id="filter-sort" formControlName="sort">
+      <option value="popular">Più diffusi</option>
+      <option value="newest">Più recenti</option>
+      <option value="oldest">Più vecchi</option>
+      <option value="name">Nome (A-Z)</option>
+      <option value="-name">Nome (Z-A)</option>
+      <option value="partNumber">Codice</option>
+    </select>
+  </div>
+
+  <label class="checkbox-field owned-field">
+    <input type="checkbox" formControlName="owned" />
+    Solo quelli che possiedo
+  </label>
+
+  @if (hasActiveFilters()) {
+    <button type="button" class="btn btn-secondary reset" (click)="resetFilters()">
+      Azzera filtri
+    </button>
+  }
+</form>
+
+<bm-part-scanner (search)="searchRecognized($event)" />
+
+<div class="toolbar">
+  <p class="result-count" role="status">
+    @if (result(); as r) {
+      {{ r.totalCount === 1 ? '1 pezzo' : (r.totalCount | number) + ' pezzi' }}
+    }
+  </p>
+
+  <div class="view-toggle" role="group" aria-label="Modalità di visualizzazione">
+    <button type="button" [attr.aria-pressed]="viewMode() === 'list'" (click)="setViewMode('list')">
+      <span class="icon icon-list" aria-hidden="true"></span>Elenco
+    </button>
+    <button type="button" [attr.aria-pressed]="viewMode() === 'grid'" (click)="setViewMode('grid')">
+      <span class="icon icon-grid" aria-hidden="true"></span>Griglia
+    </button>
+  </div>
+</div>
+
+<section class="results" aria-label="Risultati" [attr.aria-busy]="parts.isLoading()">
+  @if (parts.error() && !parts.isLoading()) {
+    <p class="alert alert-error" role="alert">Impossibile caricare i pezzi.</p>
+    <button type="button" class="btn btn-secondary" (click)="parts.reload()">Riprova</button>
+  } @else if (result(); as r) {
+    @if (r.items.length === 0) {
+      <div class="empty-state">
+        @if (r.catalog.lastImportedUtc === null) {
+          <p>
+            Il catalogo dei pezzi è in fase di importazione: viene scaricato automaticamente in
+            background, riprova tra qualche minuto.
+          </p>
+          <button type="button" class="btn btn-secondary" (click)="parts.reload()">Aggiorna</button>
+        } @else if (hasActiveFilters()) {
+          <p>Nessun pezzo corrisponde ai filtri selezionati.</p>
+          <button type="button" class="btn btn-secondary" (click)="resetFilters()">
+            Azzera filtri
+          </button>
+        } @else {
+          <p>Il catalogo dei pezzi è vuoto.</p>
+        }
+      </div>
+    } @else if (viewMode() === 'list') {
+      <div class="table-wrapper">
+        <table class="parts-table">
+          <caption class="visually-hidden">
+            Pezzi, pagina
+            {{
+              r.page
+            }}
+            di
+            {{
+              totalPages()
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" class="col-image"><span class="visually-hidden">Immagine</span></th>
+              <th scope="col">Nome</th>
+              <th scope="col" class="col-code code">Codice</th>
+              <th scope="col" class="col-category category">Categoria</th>
+              <th scope="col" class="col-years num">Anni</th>
+              <th scope="col" class="col-colors num colors">Colori</th>
+              <th scope="col" class="col-status">Produzione</th>
+              <th scope="col" class="col-owned num">Posseduti</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of r.items; track item.partNumber) {
+              <tr [class.owned]="item.ownedQuantity > 0">
+                <td><bm-set-image class="thumb" [src]="item.imageUrl" /></td>
+                <td>
+                  <a [routerLink]="['/parts', item.partNumber]" class="part-link">{{
+                    item.name
+                  }}</a>
+                  <span class="name-code" aria-hidden="true">{{ item.partNumber }}</span>
+                </td>
+                <td class="code">{{ item.partNumber }}</td>
+                <td class="category">{{ item.categoryName ?? '–' }}</td>
+                <td class="num">{{ years(item.yearFrom, item.yearTo) }}</td>
+                <td class="num colors">{{ item.colorCount }}</td>
+                <td><bm-part-status-badge [status]="item.status" /></td>
+                <td class="num">
+                  {{ item.ownedQuantity > 0 ? (item.ownedQuantity | number) : '–' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <ul class="parts-grid">
+        @for (item of r.items; track item.partNumber; let first = $first) {
+          <li>
+            <a [routerLink]="['/parts', item.partNumber]" class="part-card">
+              <bm-set-image class="card-image" [src]="item.imageUrl" [priority]="first" />
+              <span class="card-body">
+                <span class="card-title">{{ item.name }}</span>
+                <span class="card-meta"
+                  >{{ item.partNumber }} · {{ years(item.yearFrom, item.yearTo) }}</span
+                >
+                <bm-part-status-badge [status]="item.status" />
+                @if (item.ownedQuantity > 0) {
+                  <span class="owned-count">Ne possiedi {{ item.ownedQuantity | number }}</span>
+                }
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (totalPages() > 1) {
+      <nav class="pagination" aria-label="Paginazione">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="r.page <= 1"
+          (click)="goToPage(r.page - 1)"
+        >
+          Precedente
+        </button>
+        <span>Pagina {{ r.page | number }} di {{ totalPages() | number }}</span>
+        <button
+          type="button"
+          class="btn btn-secondary"
+          [disabled]="r.page >= totalPages()"
+          (click)="goToPage(r.page + 1)"
+        >
+          Successiva
+        </button>
+      </nav>
+    }
+
+    <p class="catalog-note">
+      @if (r.catalog.lastImportedUtc; as updated) {
+        Catalogo {{ r.catalog.source }} di {{ r.catalog.partCount | number }} pezzi, aggiornato il
+        {{ updated | date: 'd MMMM y, HH:mm' }}.
+      }
+      @if (r.catalog.lastImportFailed) {
+        L'ultimo aggiornamento automatico non è riuscito: verrà ritentato a breve.
+      }
+    </p>
+  } @else {
+    <p class="loading">Caricamento…</p>
+  }
+</section>

@@ -1,0 +1,146 @@
+@if (cameraActive()) {
+  <div class="camera">
+    <video
+      #video
+      autoplay
+      playsinline
+      muted
+      aria-label="Anteprima della fotocamera"
+      (loadedmetadata)="cameraReady.set(true)"
+    ></video>
+    <p class="field-hint">
+      Inquadra un solo pezzo da vicino, dall'alto in diagonale (si devono vedere i bottoncini e un
+      lato), su uno sfondo chiaro.
+    </p>
+    <div class="trigger">
+      <button
+        type="button"
+        class="btn btn-primary btn-inline"
+        [disabled]="!cameraReady()"
+        (click)="capture()"
+      >
+        Scatta e cerca
+      </button>
+      <button type="button" class="btn btn-secondary" (click)="stopCamera()">Annulla</button>
+    </div>
+  </div>
+} @else {
+  <div class="trigger">
+    @if (cameraSupported) {
+      <button
+        type="button"
+        class="btn btn-secondary camera-button"
+        [disabled]="recognizing()"
+        (click)="startCamera()"
+      >
+        <span class="icon-camera" aria-hidden="true"></span>
+        Cerca con la fotocamera
+      </button>
+    }
+    <label class="btn btn-secondary file-button" [class.disabled]="recognizing()">
+      @if (!cameraSupported) {
+        <span class="icon-camera" aria-hidden="true"></span>
+      }
+      {{ cameraSupported ? 'Carica una foto' : 'Cerca da una foto' }}
+      <input
+        type="file"
+        accept="image/*"
+        capture="environment"
+        class="visually-hidden"
+        [disabled]="recognizing()"
+        (change)="onFileSelected($event)"
+      />
+    </label>
+    <span class="field-hint"
+      >Un solo pezzo, da vicino, dall'alto in diagonale (bottoncini e un lato visibili), su sfondo
+      chiaro.</span
+    >
+  </div>
+}
+
+@if (!cameraActive() && (photoUrl() || errorMessage())) {
+  <section class="panel" aria-label="Ricerca da foto">
+    <div class="panel-header">
+      @if (photoUrl(); as url) {
+        <img class="photo" [src]="url" alt="Foto inviata per il riconoscimento" />
+      }
+      <div class="panel-summary">
+        @if (recognizing()) {
+          <p role="status">
+            Riconoscimento in corso… Di solito bastano pochi secondi; se il modello non è ancora
+            caricato la prima analisi può richiedere qualche minuto.
+          </p>
+        } @else if (result(); as r) {
+          <p role="status">
+            @if (r.candidates.length) {
+              {{
+                r.candidates.length === 1
+                  ? '1 pezzo trovato'
+                  : r.candidates.length + ' pezzi trovati'
+              }}
+            } @else {
+              Nessun pezzo del catalogo corrisponde alla foto.
+            }
+          </p>
+          @if (r.description) {
+            <p class="description">Nella foto: {{ r.description }}</p>
+          }
+          @if (r.colorName) {
+            <p class="description">Colore: {{ r.colorName }}</p>
+          }
+        }
+        @if (errorMessage(); as message) {
+          <p class="alert alert-error" role="alert">{{ message }}</p>
+        }
+      </div>
+      <button
+        type="button"
+        class="btn btn-secondary close"
+        [disabled]="recognizing()"
+        (click)="close()"
+      >
+        Chiudi
+      </button>
+    </div>
+
+    @if (result(); as r) {
+      @if (r.candidates.length) {
+        <ul class="candidates">
+          @for (candidate of r.candidates; track candidate.partNumber) {
+            <li>
+              <a [routerLink]="['/parts', candidate.partNumber]" class="candidate">
+                <bm-set-image class="candidate-image" [src]="candidate.imageUrl" />
+                <span class="candidate-info">
+                  <span class="candidate-name">{{ candidate.name }}</span>
+                  <span class="candidate-meta">
+                    {{ candidate.partNumber }}
+                    @if (candidate.colorName) {
+                      · {{ candidate.colorName }}
+                    }
+                    · probabilità {{ candidate.confidence | percent }}
+                  </span>
+                  <span class="candidate-badges">
+                    <bm-part-status-badge [status]="candidate.status" />
+                    @if (candidate.matchedBy === 'number') {
+                      <span class="badge badge-unknown">Codice letto sul pezzo</span>
+                    }
+                    @if (candidate.ownedQuantity > 0) {
+                      <span class="badge badge-available"
+                        >Ne possiedi {{ candidate.ownedQuantity | number }}</span
+                      >
+                    }
+                  </span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+      @if (r.searchText; as text) {
+        <button type="button" class="btn btn-secondary more" (click)="searchFor(text)">
+          Cerca «{{ text }}» nell'elenco
+        </button>
+      }
+    }
+  </section>
+}

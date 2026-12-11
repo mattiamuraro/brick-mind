@@ -1,6 +1,7 @@
 using BrickMind.ApiService.Features.Auth;
 using BrickMind.ApiService.Features.Catalog;
 using BrickMind.ApiService.Features.Dashboard;
+using BrickMind.ApiService.Features.Parts;
 using BrickMind.ApiService.Features.Playground;
 using BrickMind.ApiService.Features.Recognition;
 using BrickMind.ApiService.Features.Sets;
@@ -43,6 +44,7 @@ public class FeatureRegistrationTests
             typeof(UpdateUserSet.Endpoint),
             typeof(DeleteUserSet.Endpoint),
             typeof(RecognizeSet.Endpoint),
+            typeof(RecognizePart.Endpoint),
             typeof(ListPlaygroundProjects.Endpoint),
             typeof(GetPlaygroundProject.Endpoint),
             typeof(CreatePlaygroundProject.Endpoint),
@@ -56,7 +58,12 @@ public class FeatureRegistrationTests
             typeof(ListPlaygroundJobs.Endpoint),
             typeof(DownloadPlaygroundModel.Endpoint),
             typeof(UpdatePlaygroundProject.Endpoint),
-            typeof(DeletePlaygroundProject.Endpoint)
+            typeof(DeletePlaygroundProject.Endpoint),
+            typeof(ListParts.Endpoint),
+            typeof(ListPartCategories.Endpoint),
+            typeof(GetPart.Endpoint),
+            typeof(GetPartMarket.Endpoint),
+            typeof(SetLoosePartQuantity.Endpoint)
         }));
     }
 
@@ -77,6 +84,7 @@ public class FeatureRegistrationTests
             typeof(UpdateUserSet.Handler),
             typeof(DeleteUserSet.Handler),
             typeof(RecognizeSet.Handler),
+            typeof(RecognizePart.Handler),
             typeof(ListPlaygroundProjects.Handler),
             typeof(GetPlaygroundProject.Handler),
             typeof(CreatePlaygroundProject.Handler),
@@ -123,6 +131,6 @@ public class FeatureRegistrationTests
     {
         _services.AddFeatures(typeof(Program).Assembly);
 
-        Assert.That(_services.Count(d => d.ServiceType == typeof(IEndpoint)), Is.EqualTo(27));
+        Assert.That(_services.Count(d => d.ServiceType == typeof(IEndpoint)), Is.EqualTo(33));
     }
 }

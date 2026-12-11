@@ -1,6 +1,9 @@
 import { Type } from '@angular/core';
 import { Route } from '@angular/router';
 
+import { PartDetail } from './features/parts/part-detail/part-detail';
+import { PartList } from './features/parts/part-list/part-list';
+import { PARTS_ROUTES } from './features/parts/parts.routes';
 import { PLAYGROUND_ROUTES } from './features/playground/playground.routes';
 import { NewProject } from './features/playground/new-project/new-project';
 import { ProjectList } from './features/playground/project-list/project-list';
@@ -16,13 +19,20 @@ async function componentOf(feature: Route[], path: string): Promise<Type<unknown
 }
 
 describe('routes', () => {
-  it('monta le aree dei set e del playground con loadChildren', async () => {
+  it('monta le aree dei set, dei pezzi e del playground con loadChildren', async () => {
     const children = routes.find((r) => r.path === '')?.children ?? [];
     const sets = children.find((r) => r.path === 'sets');
+    const parts = children.find((r) => r.path === 'parts');
     const playground = children.find((r) => r.path === 'playground');
 
     expect(await sets?.loadChildren?.()).toBe(SETS_ROUTES);
+    expect(await parts?.loadChildren?.()).toBe(PARTS_ROUTES);
     expect(await playground?.loadChildren?.()).toBe(PLAYGROUND_ROUTES);
+  });
+
+  it('pagine dei pezzi', async () => {
+    expect(await componentOf(PARTS_ROUTES, '')).toBe(PartList);
+    expect(await componentOf(PARTS_ROUTES, ':partNumber')).toBe(PartDetail);
   });
 
   it('pagine dei set', async () => {

@@ -45,6 +45,17 @@ if (builder.Configuration["Playground:MaxActiveJobsPerUser"] is { Length: > 0 } 
     api.WithEnvironment("Playground__MaxActiveJobsPerUser", maxActiveJobs);
 }
 
+// Catalogo dei pezzi: importato sempre all'avvio e poi secondo "PartsCatalog:ImportSchedule" (cron a 5 campi,
+// default "0 4 * * *") nel fuso "PartsCatalog:ImportTimeZone" (es. "Europe/Rome", default quello del server).
+// "PartsCatalog:PhysicalDataDailyLimit" = pezzi di cui leggere peso e misure da BrickLink ogni giorno (0 = mai).
+foreach (var setting in new[] { "ImportEnabled", "ImportSchedule", "ImportTimeZone", "PhysicalDataDailyLimit" })
+{
+    if (builder.Configuration[$"PartsCatalog:{setting}"] is { Length: > 0 } value)
+    {
+        api.WithEnvironment($"PartsCatalog__{setting}", value);
+    }
+}
+
 if (useSampleCatalog)
 {
     api.WithEnvironment("Catalog__Provider", "Sample");

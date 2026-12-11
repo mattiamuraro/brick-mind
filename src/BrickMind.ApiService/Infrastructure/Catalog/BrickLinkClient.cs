@@ -27,16 +27,40 @@ public sealed class BrickLinkClient(HttpClient httpClient, IOptions<CatalogOptio
     /// Media delle vendite concluse negli ultimi sei mesi per un set nuovo (<paramref name="isNew"/>) o usato,
     /// oppure <c>null</c> se BrickLink non conosce il set.
     /// </summary>
-    public async Task<BrickLinkPriceGuide?> GetSoldPriceGuideAsync(
+    public Task<BrickLinkPriceGuide?> GetSoldPriceGuideAsync(
         string setNumber,
         bool isNew,
         string currencyCode,
-        CancellationToken cancellationToken)
-    {
-        var url = new Uri(
-            BaseAddress,
+        CancellationToken cancellationToken) =>
+        GetAsync<BrickLinkPriceGuide>(
             $"items/SET/{Uri.EscapeDataString(setNumber)}/price" +
-            $"?guide_type=sold&new_or_used={(isNew ? "N" : "U")}&currency_code={Uri.EscapeDataString(currencyCode)}");
+            $"?guide_type=sold&new_or_used={(isNew ? "N" : "U")}&currency_code={Uri.EscapeDataString(currencyCode)}",
+            cancellationToken);
+
+    /// <summary>
+    /// Offerte attualmente in vendita (guida "stock") di un pezzo in un colore BrickLink, nuovo o usato;
+    /// <c>null</c> se BrickLink non conosce il pezzo.
+    /// </summary>
+    public Task<BrickLinkPriceGuide?> GetPartStockGuideAsync(
+        string partNumber,
+        int colorId,
+        bool isNew,
+        string currencyCode,
+        CancellationToken cancellationToken) =>
+        GetAsync<BrickLinkPriceGuide>(
+            $"items/PART/{Uri.EscapeDataString(partNumber)}/price" +
+            $"?guide_type=stock&new_or_used={(isNew ? "N" : "U")}&color_id={colorId}" +
+            $"&currency_code={Uri.EscapeDataString(currencyCode)}",
+            cancellationToken);
+
+    /// <summary>Scheda del catalogo di un pezzo (peso e ingombro), oppure <c>null</c> se non esiste.</summary>
+    public Task<BrickLinkCatalogItem?> GetPartAsync(string partNumber, CancellationToken cancellationToken) =>
+        GetAsync<BrickLinkCatalogItem>($"items/PART/{Uri.EscapeDataString(partNumber)}", cancellationToken);
+
+    private async Task<T?> GetAsync<T>(string relativeUrl, CancellationToken cancellationToken)
+        where T : class
+    {
+        var url = new Uri(BaseAddress, relativeUrl);
 
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.TryAddWithoutValidation("Authorization", "OAuth " + Sign(request.Method, url));
@@ -48,7 +72,7 @@ public sealed class BrickLinkClient(HttpClient httpClient, IOptions<CatalogOptio
         }
 
         response.EnsureSuccessStatusCode();
-        var body = await response.Content.ReadFromJsonAsync<BrickLinkResponse<BrickLinkPriceGuide>>(JsonOptions, cancellationToken)
+        var body = await response.Content.ReadFromJsonAsync<BrickLinkResponse<T>>(JsonOptions, cancellationToken)
             ?? throw new HttpRequestException("Risposta vuota da BrickLink.");
 
         // BrickLink risponde 200 anche in caso di errore: il codice reale è in meta.code.
@@ -99,3 +123,16 @@ public sealed record BrickLinkPriceGuide(
     decimal? QtyAvgPrice,
     int UnitQuantity,
     int TotalQuantity);
+
+/// <param name="Weight">Peso in grammi, es. <c>"2.32"</c>.</param>
+/// <param name="DimX">Ingombro in stud, es. <c>"4"</c>.</param>
+/// <param name="DimY">Ingombro in stud, es. <c>"2"</c>.</param>
+/// <param name="DimZ">Altezza in mattoncini, anche frazionaria, es. <c>"1/3"</c>.</param>
+public sealed record BrickLinkCatalogItem(
+    string? No,
+    string? Name,
+    string? Weight,
+    string? DimX,
+    string? DimY,
+    string? DimZ,
+    bool IsObsolete);

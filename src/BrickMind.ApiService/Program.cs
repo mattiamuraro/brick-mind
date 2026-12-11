@@ -1,4 +1,5 @@
 using BrickMind.ApiService.Infrastructure.Catalog;
+using BrickMind.ApiService.Infrastructure.Parts;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Infrastructure.Recognition;
 using BrickMind.ApiService.Shared;
@@ -20,6 +21,8 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddCookieIdentity();
 builder.Services.AddApiRateLimiting(builder.Configuration);
 builder.Services.AddSetCatalog(builder.Configuration);
+// Catalogo di tutti i pezzi (in produzione e ritirati), aggiornato da un servizio in background.
+builder.Services.AddPartsCatalog(builder.Configuration);
 builder.Services.AddSetRecognition(builder.Configuration);
 builder.Services.AddPlayground(builder.Configuration);
 builder.Services.ConfigureOpenTelemetryTracerProvider(tracing => tracing.AddSource(
