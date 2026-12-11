@@ -1,0 +1,247 @@
+<p class="back-link"><a routerLink="/parts">← Torna ai pezzi</a></p>
+
+@if (part(); as p) {
+  <header class="part-header">
+    <bm-set-image class="part-image" [src]="p.imageUrl" [alt]="p.name" [priority]="true" />
+    <div class="part-summary">
+      <h1>{{ p.name }}</h1>
+      <p class="part-meta">
+        <span
+          >Codice <strong>{{ p.partNumber }}</strong></span
+        >
+        @if (p.categoryName) {
+          <span>{{ p.categoryName }}</span>
+        }
+        @if (p.material) {
+          <span>{{ p.material }}</span>
+        }
+      </p>
+      <p class="part-meta">
+        <bm-part-status-badge [status]="p.status" />
+        <span>Anni: {{ years(p.yearFrom, p.yearTo) }}</span>
+        <span>In {{ p.setCount | number }} set</span>
+      </p>
+      <p class="part-links">
+        <a [href]="p.links.rebrickable" target="_blank" rel="noopener noreferrer">Rebrickable</a>
+        <a [href]="p.links.brickLink" target="_blank" rel="noopener noreferrer">BrickLink</a>
+      </p>
+    </div>
+  </header>
+
+  <div class="panels">
+    <section class="panel" aria-labelledby="owned-title">
+      <h2 id="owned-title">Quanti ne possiedo</h2>
+      <p class="owned-total">
+        <strong>{{ p.owned.total | number }}</strong> {{ p.owned.total === 1 ? 'pezzo' : 'pezzi' }}
+      </p>
+      <dl class="facts">
+        <div>
+          <dt>Nei miei set</dt>
+          <dd>{{ p.owned.inSets | number }}</dd>
+        </div>
+        <div>
+          <dt>Sfusi</dt>
+          <dd>{{ p.owned.loose | number }}</dd>
+        </div>
+      </dl>
+      <p class="hint">
+        I pezzi dei set sono calcolati dalla tua collezione (ricambi compresi). I pezzi sfusi si
+        modificano colore per colore nella tabella qui sotto.
+      </p>
+    </section>
+
+    <section class="panel" aria-labelledby="physical-title">
+      <h2 id="physical-title">Dimensioni e peso</h2>
+      @if (p.physical; as physical) {
+        <dl class="facts">
+          <div>
+            <dt>Ingombro</dt>
+            <dd>
+              @if (physical.widthStuds !== null && physical.lengthStuds !== null) {
+                {{ physical.widthStuds | number: '1.0-2' }} ×
+                {{ physical.lengthStuds | number: '1.0-2' }} stud ({{
+                  physical.widthMm | number: '1.0-1'
+                }}
+                × {{ physical.lengthMm | number: '1.0-1' }} mm)
+              } @else {
+                Non noto
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Altezza</dt>
+            <dd>
+              @if (physical.heightMm !== null) {
+                {{ physical.heightMm | number: '1.0-1' }} mm
+              } @else {
+                Non nota
+              }
+            </dd>
+          </div>
+          <div>
+            <dt>Peso</dt>
+            <dd>
+              @if (physical.weightGrams !== null) {
+                {{ physical.weightGrams | number: '1.0-2' }} g
+              } @else {
+                Non noto
+              }
+            </dd>
+          </div>
+        </dl>
+        <p class="hint">
+          Fonte: {{ physical.source }}.
+          @if (physical.isEstimate) {
+            Valori approssimati dalle misure standard dei mattoncini.
+          }
+          Le misure in millimetri sono l'ingombro nominale (8 mm per stud, 9,6 mm per mattoncino).
+        </p>
+      } @else {
+        <p>Dimensioni e peso non disponibili per questo pezzo.</p>
+      }
+    </section>
+  </div>
+
+  <section class="panel" aria-labelledby="colors-title">
+    <h2 id="colors-title">Colori e disponibilità</h2>
+    <p class="hint">
+      In produzione: compare in set usciti dal {{ p.inProductionSinceYear }}. La disponibilità sugli
+      store ufficiali LEGO (Pick a Brick) è dedotta dalla produzione e dal codice elemento: LEGO non
+      pubblica le scorte, verifica con il link.
+    </p>
+
+    @if (statusMessage(); as message) {
+      <p class="alert alert-success" role="status">{{ message }}</p>
+    }
+    @if (errorMessage(); as message) {
+      <p class="alert alert-error" role="alert">{{ message }}</p>
+    }
+
+    @if (p.colors.length === 0) {
+      <p>Nessun colore noto per questo pezzo.</p>
+    } @else {
+      <div class="table-wrapper">
+        <table class="colors-table">
+          <caption class="visually-hidden">
+            Colori del pezzo
+            {{
+              p.name
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Colore</th>
+              <th scope="col" class="num">Anni</th>
+              <th scope="col">Produzione</th>
+              <th scope="col">Store ufficiale LEGO</th>
+              <th scope="col">Venditori terzi</th>
+              <th scope="col" class="num">Nei set</th>
+              <th scope="col">Sfusi</th>
+              <th scope="col" class="num">Totale</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (color of p.colors; track color.colorId ?? color.name) {
+              <tr [class.owned]="color.owned.total > 0">
+                <th scope="row">
+                  <span
+                    class="swatch"
+                    [class.transparent]="color.isTransparent"
+                    aria-hidden="true"
+                    [style.background-color]="color.rgb ? '#' + color.rgb : null"
+                  ></span>
+                  {{ color.name }}
+                </th>
+                <td class="num">{{ years(color.yearFrom, color.yearTo) }}</td>
+                <td><bm-part-status-badge [status]="color.status" /></td>
+                <td>
+                  <span [class]="'store store-' + color.officialStore">{{
+                    officialStoreLabels[color.officialStore]
+                  }}</span>
+                  @if (color.officialStoreUrl; as url) {
+                    <a class="store-link" [href]="url" target="_blank" rel="noopener noreferrer">
+                      Pick a Brick<span class="visually-hidden">
+                        ({{ color.name }}, elemento {{ color.elementIds[0] }})</span
+                      >
+                    </a>
+                  }
+                </td>
+                <td>
+                  @if (color.hasMarketData) {
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-small"
+                      [attr.aria-pressed]="marketColorId() === color.colorId"
+                      aria-controls="part-market"
+                      (click)="showMarket(color)"
+                    >
+                      Offerte<span class="visually-hidden"> in {{ color.name }}</span>
+                    </button>
+                  } @else if (color.marketUrl; as url) {
+                    <a [href]="url" target="_blank" rel="noopener noreferrer">BrickLink</a>
+                  } @else {
+                    –
+                  }
+                </td>
+                <td class="num">{{ color.owned.inSets | number }}</td>
+                <td>
+                  @if (color.colorId !== null) {
+                    <form
+                      class="loose-form"
+                      (submit)="$event.preventDefault(); saveLoose(color, loose.value)"
+                    >
+                      <input
+                        #loose
+                        type="number"
+                        inputmode="numeric"
+                        min="0"
+                        [max]="maxLoose"
+                        [value]="color.owned.loose"
+                        [attr.aria-label]="'Pezzi sfusi in ' + color.name"
+                      />
+                      <button
+                        type="submit"
+                        class="btn btn-secondary btn-small"
+                        [disabled]="savingColorId() !== null"
+                      >
+                        {{ savingColorId() === color.colorId ? 'Salvo…' : 'Salva' }}
+                        <span class="visually-hidden"> pezzi sfusi in {{ color.name }}</span>
+                      </button>
+                    </form>
+                  } @else {
+                    –
+                  }
+                </td>
+                <td class="num total">{{ color.owned.total | number }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    @if (marketColor(); as color) {
+      <bm-part-market id="part-market" [partNumber]="p.partNumber" [color]="color" />
+    } @else if (!p.marketConfigured) {
+      <p class="hint market-hint">
+        Per vedere le offerte dei venditori terzi configura le credenziali BrickLink; intanto puoi
+        consultare
+        <a [href]="p.links.brickLink" target="_blank" rel="noopener noreferrer"
+          >la pagina del pezzo su BrickLink</a
+        >.
+      </p>
+    }
+  </section>
+} @else if (notFound()) {
+  <h1>Pezzo non trovato</h1>
+  <p class="alert alert-error" role="alert">
+    Il pezzo {{ partNumber() }} non è presente nel catalogo.
+  </p>
+} @else if (resource.error()) {
+  <h1>Dettaglio pezzo</h1>
+  <p class="alert alert-error" role="alert">Impossibile caricare il pezzo.</p>
+  <button type="button" class="btn btn-secondary" (click)="resource.reload()">Riprova</button>
+} @else {
+  <h1>Dettaglio pezzo</h1>
+  <p role="status">Caricamento…</p>
+}

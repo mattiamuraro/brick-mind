@@ -30,6 +30,10 @@ export const routes: Routes = [
         loadChildren: () => import('./features/sets/sets.routes').then((m) => m.SETS_ROUTES),
       },
       {
+        path: 'parts',
+        loadChildren: () => import('./features/parts/parts.routes').then((m) => m.PARTS_ROUTES),
+      },
+      {
         path: 'playground',
         loadChildren: () => import('./features/playground/playground.routes').then((m) => m.PLAYGROUND_ROUTES),
       },

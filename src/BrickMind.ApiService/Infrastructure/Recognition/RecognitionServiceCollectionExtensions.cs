@@ -8,7 +8,7 @@ public static class RecognitionServiceCollectionExtensions
     public const string TelemetrySourceName = "BrickMind.Recognition";
 
     /// <summary>
-    /// Registra il riconoscitore di set scelto con <c>Recognition:Provider</c>.
+    /// Registra i riconoscitori di set e pezzi scelti con <c>Recognition:Provider</c>.
     /// Ollama e OpenAI condividono lo stesso client (API compatibile OpenAI): cambiare modello o
     /// fornitore richiede solo di modificare la connection string <c>vision</c>.
     /// </summary>
@@ -23,6 +23,7 @@ public static class RecognitionServiceCollectionExtensions
         {
             case RecognitionProvider.Sample:
                 services.AddSingleton<ISetRecognizer, SampleSetRecognizer>();
+                services.AddSingleton<IPartRecognizer, SamplePartRecognizer>();
                 break;
 
             case RecognitionProvider.Ollama or RecognitionProvider.OpenAI
@@ -32,6 +33,7 @@ public static class RecognitionServiceCollectionExtensions
                     out var connection):
                 services.AddSingleton(ChatClientFactory.Create(connection, options.Timeout, TelemetrySourceName));
                 services.AddSingleton<ISetRecognizer, VisionSetRecognizer>();
+                services.AddSingleton<IPartRecognizer, VisionPartRecognizer>();
                 if (options.WarmUp)
                 {
                     services.AddHostedService<VisionModelWarmUp>();
@@ -41,6 +43,7 @@ public static class RecognitionServiceCollectionExtensions
 
             default:
                 services.AddSingleton<ISetRecognizer, DisabledSetRecognizer>();
+                services.AddSingleton<IPartRecognizer, DisabledPartRecognizer>();
                 break;
         }
 

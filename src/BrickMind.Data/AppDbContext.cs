@@ -1,3 +1,4 @@
+using BrickMind.Data.Parts;
 using BrickMind.Data.Playground;
 using BrickMind.Data.Sets;
 using BrickMind.Data.Users;
@@ -26,6 +27,18 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options)
     public DbSet<UserSet> UserSets => Set<UserSet>();
 
     public DbSet<PlaygroundProject> PlaygroundProjects => Set<PlaygroundProject>();
+
+    public DbSet<CatalogPart> CatalogParts => Set<CatalogPart>();
+
+    public DbSet<CatalogPartColor> CatalogPartColors => Set<CatalogPartColor>();
+
+    public DbSet<CatalogColor> CatalogColors => Set<CatalogColor>();
+
+    public DbSet<CatalogPartCategory> CatalogPartCategories => Set<CatalogPartCategory>();
+
+    public DbSet<UserPart> UserParts => Set<UserPart>();
+
+    public DbSet<PartsImportState> PartsImportStates => Set<PartsImportState>();
 
     /// <summary>
     /// Chiavi di ASP.NET Core Data Protection (cifrano il cookie di autenticazione): salvate nel database

@@ -14,13 +14,7 @@ namespace BrickMind.ApiService.Features.Recognition;
 /// </summary>
 public static class RecognizeSet
 {
-    public const long MaxImageBytes = 10 * 1024 * 1024;
-
-    /// <summary>Limite del corpo della richiesta: la foto più il margine per l'involucro multipart.</summary>
-    public const long MaxRequestBytes = MaxImageBytes + 64 * 1024;
-
-    public static readonly IReadOnlySet<string> AllowedMediaTypes =
-        new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "image/jpeg", "image/png", "image/webp" };
+    public const long MaxImageBytes = RecognitionImage.MaxImageBytes;
 
     public sealed record Command(ReadOnlyMemory<byte> Image, string MediaType);
 
@@ -54,12 +48,6 @@ public static class RecognizeSet
         IReadOnlyList<string> Unmatched,
         string? Description);
 
-    public static class Errors
-    {
-        public static Error InvalidImage(string message) =>
-            Error.Validation(new Dictionary<string, string[]> { ["image"] = [message] });
-    }
-
     public sealed class Handler(
         ISetRecognizer recognizer,
         CatalogSetStore catalog,
@@ -79,7 +67,7 @@ public static class RecognizeSet
 
         public async Task<Result<Response>> HandleAsync(Guid userId, Command command, CancellationToken cancellationToken)
         {
-            var validation = Validate(command);
+            var validation = RecognitionImage.Validate(command.Image, command.MediaType);
             if (validation is not null)
             {
                 return validation;
@@ -182,23 +170,6 @@ public static class RecognizeSet
             return new Response(candidates, unmatched, recognition.Value.Description);
         }
 
-        private static Error? Validate(Command command)
-        {
-            if (command.Image.IsEmpty)
-            {
-                return Errors.InvalidImage("Seleziona o scatta una foto.");
-            }
-
-            if (command.Image.Length > MaxImageBytes)
-            {
-                return Errors.InvalidImage("La foto supera i 10 MB.");
-            }
-
-            return AllowedMediaTypes.Contains(command.MediaType)
-                ? null
-                : Errors.InvalidImage("Formato non supportato: usa JPEG, PNG o WebP.");
-        }
-
         private async Task<IReadOnlyList<CatalogSearchResult>?> SearchByNameAsync(
             string name,
             int limit,
@@ -247,69 +218,19 @@ public static class RecognizeSet
                     Handler handler,
                     CancellationToken ct) =>
                 {
-                    // Il form viene letto qui e non tramite binding di IFormFile: un corpo oltre il limite
-                    // fa fallire la lettura con un'eccezione, che il binding trasformerebbe in un 500.
-                    var image = await ReadImageAsync(request, ct);
+                    var image = await RecognitionImage.ReadAsync(request, ct);
                     if (image.IsFailure)
                     {
                         return image.ToProblemDetails();
                     }
 
-                    var result = await handler.HandleAsync(user.Id, image.Value, ct);
+                    var result = await handler.HandleAsync(user.Id, new Command(image.Value.Image, image.Value.MediaType), ct);
                     return result.ToHttpResult(value => Results.Ok(value));
                 })
-                .RequireAuthorization()
-                .RequireRateLimiting(RateLimitPolicies.Recognition)
-                // Upload multipart da una SPA sulla stessa origine: il cookie di autenticazione è
-                // SameSite=Strict, quindi una richiesta cross-site non risulterebbe autenticata.
-                .DisableAntiforgery()
-                .WithFormOptions(multipartBodyLengthLimit: MaxRequestBytes)
+                .AcceptsRecognitionImage()
                 .WithName("RecognizeSet")
                 .WithTags("Recognition")
-                .Accepts<IFormFile>("multipart/form-data")
-                .ProducesProblem(StatusCodes.Status401Unauthorized)
-                .ProducesProblem(StatusCodes.Status415UnsupportedMediaType)
-                .Produces<Response>()
-                .ProducesValidationProblem()
-                .ProducesProblem(StatusCodes.Status429TooManyRequests)
-                .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
-        }
-
-        private static async Task<Result<Command>> ReadImageAsync(HttpRequest request, CancellationToken ct)
-        {
-            var tooLarge = Errors.InvalidImage("La foto supera i 10 MB.");
-
-            if (request.ContentLength > MaxRequestBytes)
-            {
-                return tooLarge;
-            }
-
-            IFormCollection form;
-            try
-            {
-                form = await request.ReadFormAsync(ct);
-            }
-            catch (Exception ex) when (ex is InvalidDataException or BadHttpRequestException)
-            {
-                // Limite del corpo multipart superato (es. upload senza Content-Length).
-                return tooLarge;
-            }
-
-            var file = form.Files.GetFile("image");
-            if (file is null)
-            {
-                return new Command(ReadOnlyMemory<byte>.Empty, string.Empty);
-            }
-
-            // Controllo anticipato sulla dimensione per non caricare in memoria file enormi.
-            if (file.Length > MaxImageBytes)
-            {
-                return tooLarge;
-            }
-
-            using var buffer = new MemoryStream((int)file.Length);
-            await file.CopyToAsync(buffer, ct);
-            return new Command(buffer.ToArray(), file.ContentType ?? string.Empty);
+                .Produces<Response>();
         }
     }
 }

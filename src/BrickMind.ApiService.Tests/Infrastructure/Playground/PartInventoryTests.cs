@@ -1,8 +1,11 @@
+using BrickMind.ApiService.Infrastructure.Parts;
 using BrickMind.ApiService.Infrastructure.Playground;
 using BrickMind.ApiService.Tests.Features.Playground;
+using BrickMind.Data.Parts;
 using BrickMind.Data.Sets;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace BrickMind.ApiService.Tests.Infrastructure.Playground;
 
@@ -173,5 +176,64 @@ public class PartInventoryTests : PlaygroundTestContext
         ]);
 
         Assert.That(owned.QuantityOf("3001", "Red"), Is.EqualTo(5));
+    }
+    /// <summary>Importa il catalogo dei pezzi di esempio e registra pezzi sfusi per l'utente.</summary>
+    private async Task AddLooseAsync(params (string PartNumber, int ColorId, int Quantity)[] parts)
+    {
+        await using var context = Database.CreateContext();
+        if (!await context.CatalogParts.AnyAsync())
+        {
+            await new PartsCatalogImporter(
+                    context,
+                    new SamplePartsCatalogSource(Clock),
+                    Microsoft.Extensions.Options.Options.Create(new PartsCatalogOptions()),
+                    Clock,
+                    NullLogger<PartsCatalogImporter>.Instance)
+                .ImportAsync(force: false, CancellationToken.None);
+        }
+
+        foreach (var (partNumber, colorId, quantity) in parts)
+        {
+            var existing = await context.UserParts.SingleOrDefaultAsync(
+                p => p.UserId == UserId && p.PartNumber == partNumber && p.ColorId == colorId);
+            if (existing is null)
+            {
+                context.UserParts.Add(UserPart.Create(UserId, partNumber, colorId, quantity, Start));
+            }
+            else
+            {
+                existing.SetQuantity(quantity, Start.AddMinutes(1));
+            }
+        }
+
+        await context.SaveChangesAsync();
+    }
+
+    [Test]
+    public async Task LooseParts_AreAddedToThePartsOfTheSets()
+    {
+        await AddOwnedSetAsync("1-1", 2, RedBricks);
+        await AddLooseAsync(("3001", 4, 3), ("3062a", 7, 2));
+
+        var owned = await GetAsync();
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(owned.QuantityOf("3001", "Red"), Is.EqualTo(13));
+            Assert.That(owned.Items.Count(p => p.PartNumber == "3001"), Is.EqualTo(1), "una sola riga per pezzo e colore");
+            Assert.That(owned.Find("3062a", "Light Gray"), Is.EqualTo(
+                new InventoryPart("3062a", "Brick Round 1 x 1 Solid Stud", "Light Gray", "9BA19D", null, 2)));
+        });
+    }
+
+    [Test]
+    public async Task Cached_ChangedLooseParts_RecomputesTheInventory()
+    {
+        await AddLooseAsync(("3001", 4, 3));
+        await GetCachedAsync();
+
+        await AddLooseAsync(("3001", 4, 8));
+
+        Assert.That((await GetCachedAsync()).QuantityOf("3001", "Red"), Is.EqualTo(8));
     }
 }
