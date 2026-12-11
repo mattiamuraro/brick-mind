@@ -1,0 +1,163 @@
+:host {
+  display: block;
+}
+
+.trigger {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-top: 1rem;
+
+  .field-hint {
+    margin: 0;
+  }
+}
+
+.camera-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.camera {
+  margin-top: 1rem;
+
+  video {
+    display: block;
+    width: 100%;
+    max-height: 60vh;
+    background: #000;
+    border-radius: var(--bm-radius);
+    object-fit: contain;
+  }
+
+  .field-hint {
+    margin: 0.5rem 0 0;
+  }
+}
+
+.file-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+
+  &.disabled {
+    opacity: 0.6;
+    pointer-events: none;
+  }
+
+  // Indicatore di focus visibile anche se l'input è nascosto.
+  &:focus-within {
+    outline: 2px solid var(--bm-focus);
+    outline-offset: 2px;
+  }
+}
+
+.icon-camera {
+  width: 1.1rem;
+  height: 0.9rem;
+  background: currentColor;
+  border-radius: 0.2rem;
+  mask: radial-gradient(circle at 50% 55%, transparent 0 0.22rem, #000 0.24rem);
+}
+
+.panel {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.photo {
+  width: 6rem;
+  height: 6rem;
+  object-fit: cover;
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+}
+
+.panel-summary {
+  flex: 1 1 14rem;
+  min-width: 0;
+
+  p {
+    margin: 0 0 0.35rem;
+  }
+
+  [role='status'] {
+    font-weight: 600;
+  }
+}
+
+.description {
+  color: var(--bm-text-muted);
+}
+
+.candidates {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.candidate {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  height: 100%;
+  padding: 0.6rem;
+  color: var(--bm-text);
+  text-decoration: none;
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+
+  &:hover {
+    box-shadow: var(--bm-shadow);
+  }
+}
+
+.candidate-image {
+  flex: 0 0 4.5rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  border-radius: 0.375rem;
+}
+
+.candidate-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.candidate-name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.candidate-meta {
+  font-size: 0.875rem;
+  color: var(--bm-text-muted);
+}
+
+.candidate-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.more {
+  margin-top: 1rem;
+}

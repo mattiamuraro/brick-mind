@@ -64,13 +64,14 @@ public sealed class OwnedParts
 }
 
 /// <summary>
-/// Inventario dei pezzi dell'utente ricavato dai set della collezione. A differenza delle statistiche
-/// della dashboard include i ricambi: sono pezzi fisicamente disponibili per una nuova costruzione.
+/// Inventario dei pezzi dell'utente: quelli dei set della collezione più quelli sfusi (sezione Pezzi).
+/// A differenza delle statistiche della dashboard include i ricambi: sono pezzi fisicamente disponibili
+/// per una nuova costruzione.
 /// <para>
 /// L'aggregazione (tutti i pezzi di tutti i set, raggruppati per codice e colore) è costosa e serve a ogni
 /// lettura di un progetto completo, a ogni anteprima e a ogni lavoro del portale: il risultato è tenuto in
 /// cache per utente insieme a un'impronta della collezione (set, copie, ultima modifica, ultima
-/// sincronizzazione dei set col catalogo), letta con una query leggera. Se l'impronta cambia (set aggiunto,
+/// sincronizzazione dei set col catalogo, pezzi sfusi), letta con una query leggera. Se l'impronta cambia (set aggiunto,
 /// modificato o rimosso, pezzi del set aggiornati dal catalogo) l'inventario viene ricalcolato: niente da
 /// invalidare a mano e nessun dato vecchio, anche con più istanze dell'API.
 /// </para>
@@ -119,7 +120,13 @@ public sealed class PartInventory(AppDbContext dbContext, IMemoryCache? cache = 
                 g.Max(us => us.UpdatedAtUtc),
                 g.Max(us => us.Set!.LastSyncedUtc)))
             .SingleOrDefaultAsync(cancellationToken);
-        return stamp ?? CollectionStamp.Empty;
+        var loose = await dbContext.UserParts
+            .AsNoTracking()
+            .Where(p => p.UserId == userId)
+            .GroupBy(_ => 1)
+            .Select(g => new LooseStamp(g.Count(), g.Sum(p => (long)p.Quantity), g.Max(p => p.UpdatedAtUtc)))
+            .SingleOrDefaultAsync(cancellationToken);
+        return (stamp ?? CollectionStamp.Empty) with { Loose = loose };
     }
 
     private async Task<OwnedParts> LoadAsync(Guid userId, CancellationToken cancellationToken)
@@ -139,13 +146,43 @@ public sealed class PartInventory(AppDbContext dbContext, IMemoryCache? cache = 
             .AsNoTracking()
             .ToListAsync(cancellationToken);
 
-        return new OwnedParts(parts.Where(p => p.Quantity > 0));
+        var loose = await (
+                from up in dbContext.UserParts
+                where up.UserId == userId
+                join p in dbContext.CatalogParts on up.PartNumber equals p.PartNumber
+                join pc in dbContext.CatalogPartColors on new { up.PartNumber, up.ColorId } equals new { pc.PartNumber, pc.ColorId }
+                select new InventoryPart(
+                    up.PartNumber,
+                    p.Name,
+                    pc.Color!.Name,
+                    pc.Color.Rgb,
+                    pc.ImageUrl ?? p.ImageUrl,
+                    up.Quantity))
+            .AsNoTracking()
+            .ToListAsync(cancellationToken);
+
+        // Stesso pezzo e colore nei set e tra gli sfusi: una sola riga con la somma.
+        var merged = parts
+            .Concat(loose)
+            .GroupBy(p => (p.PartNumber.ToUpperInvariant(), p.ColorName.ToUpperInvariant()))
+            .Select(g => g.First() with
+            {
+                ColorRgb = g.Select(p => p.ColorRgb).FirstOrDefault(c => c is not null),
+                ImageUrl = g.Select(p => p.ImageUrl).FirstOrDefault(u => u is not null),
+                Quantity = g.Sum(p => p.Quantity)
+            });
+
+        return new OwnedParts(merged.Where(p => p.Quantity > 0));
     }
 
     private sealed record CollectionStamp(int Sets, long Copies, DateTime LastChangeUtc, DateTime LastSyncUtc)
     {
         public static readonly CollectionStamp Empty = new(0, 0, DateTime.MinValue, DateTime.MinValue);
+
+        public LooseStamp? Loose { get; init; }
     }
+
+    private sealed record LooseStamp(int Rows, long Quantity, DateTime LastChangeUtc);
 
     private sealed record CachedInventory(CollectionStamp Stamp, OwnedParts Parts);
 }

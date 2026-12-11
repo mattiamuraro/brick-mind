@@ -18,10 +18,231 @@ namespace BrickMind.MigrationService.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("identity")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+            modelBuilder.Entity("BrickMind.Data.Parts.CatalogColor", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BrickLinkId")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("IsTransparent")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Rgb")
+                        .HasMaxLength(6)
+                        .HasColumnType("nchar(6)")
+                        .IsFixedLength();
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Colors", "catalog");
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.CatalogPart", b =>
+                {
+                    b.Property<string>("PartNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("BrickLinkNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int?>("CategoryId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("HeightBricks")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal?>("LengthStuds")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<string>("Material")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("PhysicalDataSyncedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("SetCount")
+                        .HasColumnType("int");
+
+                    b.Property<decimal?>("WeightGrams")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<decimal?>("WidthStuds")
+                        .HasPrecision(9, 3)
+                        .HasColumnType("decimal(9,3)");
+
+                    b.Property<int?>("YearFrom")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("YearTo")
+                        .HasColumnType("int");
+
+                    b.HasKey("PartNumber");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("SetCount");
+
+                    b.HasIndex("YearTo");
+
+                    b.ToTable("Parts", "catalog");
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.CatalogPartCategory", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PartCategories", "catalog");
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.CatalogPartColor", b =>
+                {
+                    b.Property<string>("PartNumber")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("ColorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("ElementIds")
+                        .IsRequired()
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)");
+
+                    b.Property<string>("ImageUrl")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<int>("SetCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("YearFrom")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("YearTo")
+                        .HasColumnType("int");
+
+                    b.HasKey("PartNumber", "ColorId");
+
+                    b.HasIndex("ColorId");
+
+                    b.ToTable("PartColors", "catalog");
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.PartsImportState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ColorCount")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastCheckedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<DateTime?>("LastErrorUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastImportedUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LeaseUntilUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PartCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("SourceSignature")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("PartsImport", "catalog");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            ColorCount = 0,
+                            PartCount = 0
+                        });
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.UserPart", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ColorId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("PartNumber")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartNumber", "ColorId");
+
+                    b.HasIndex("UserId", "PartNumber", "ColorId")
+                        .IsUnique();
+
+                    b.ToTable("UserParts", "collection");
+                });
 
             modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundMessage", b =>
                 {
@@ -512,6 +733,52 @@ namespace BrickMind.MigrationService.Migrations
                     b.ToTable("AspNetUserTokens", "identity");
                 });
 
+            modelBuilder.Entity("BrickMind.Data.Parts.CatalogPart", b =>
+                {
+                    b.HasOne("BrickMind.Data.Parts.CatalogPartCategory", "Category")
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Category");
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.CatalogPartColor", b =>
+                {
+                    b.HasOne("BrickMind.Data.Parts.CatalogColor", "Color")
+                        .WithMany()
+                        .HasForeignKey("ColorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("BrickMind.Data.Parts.CatalogPart", null)
+                        .WithMany("Colors")
+                        .HasForeignKey("PartNumber")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Color");
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.UserPart", b =>
+                {
+                    b.HasOne("BrickMind.Data.Users.User", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("BrickMind.Data.Parts.CatalogPartColor", "PartColor")
+                        .WithMany()
+                        .HasForeignKey("PartNumber", "ColorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("PartColor");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundMessage", b =>
                 {
                     b.HasOne("BrickMind.Data.Playground.PlaygroundProject", null)
@@ -618,6 +885,11 @@ namespace BrickMind.MigrationService.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("BrickMind.Data.Parts.CatalogPart", b =>
+                {
+                    b.Navigation("Colors");
                 });
 
             modelBuilder.Entity("BrickMind.Data.Playground.PlaygroundProject", b =>

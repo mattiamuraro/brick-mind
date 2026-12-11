@@ -42,13 +42,14 @@ describe('Shell', () => {
     expect(element.querySelector('.skip-link')?.getAttribute('href')).toBe('#main-content');
   });
 
-  it('mostra la navigazione principale verso home, set e playground', () => {
+  it('mostra la navigazione principale verso home, set, pezzi e playground', () => {
     const nav = element.querySelector('nav[aria-label="Navigazione principale"]')!;
     const links = Array.from(nav.querySelectorAll('a')).map((a) => [a.textContent?.trim(), a.getAttribute('href')]);
 
     expect(links).toEqual([
       ['Home', '/home'],
       ['I miei set', '/sets'],
+      ['Pezzi', '/parts'],
       ['Playground', '/playground'],
     ]);
   });

@@ -58,6 +58,28 @@ public static partial class PartEstimates
         return new Estimate(0.035 + 0.115 * studs, PlateHeightMm, Price(0.04m + 0.009m * (decimal)studs));
     }
 
+    /// <param name="WidthStuds">Lato corto in stud.</param>
+    /// <param name="LengthStuds">Lato lungo in stud.</param>
+    /// <param name="HeightBricks">Altezza in mattoncini (una piastra o una tile = 1/3).</param>
+    public readonly record struct Size(double WidthStuds, double LengthStuds, double HeightBricks);
+
+    /// <summary>Ingombro ricavato dal nome; <c>null</c> se la forma non è riconosciuta (vedi <see cref="IsRecognized"/>).</summary>
+    public static Size? SizeOf(string partName)
+    {
+        var match = ShapeRegex().Match(partName);
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var a = Parse(match.Groups["w"].Value);
+        var b = Parse(match.Groups["l"].Value);
+        var height = match.Groups["kind"].Value.Equals("Brick", StringComparison.OrdinalIgnoreCase)
+            ? match.Groups["h"].Success ? Parse(match.Groups["h"].Value) : 1
+            : 1.0 / 3;
+        return new Size(Math.Min(a, b), Math.Max(a, b), height);
+    }
+
     private static decimal Price(decimal value) => Math.Round(value, 3);
 
     private static double Parse(string value) => double.Parse(value, CultureInfo.InvariantCulture);

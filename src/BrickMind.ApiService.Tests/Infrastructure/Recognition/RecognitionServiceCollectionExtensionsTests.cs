@@ -29,7 +29,11 @@ public class RecognitionServiceCollectionExtensionsTests
     {
         using var provider = Build();
 
-        Assert.That(provider.GetRequiredService<ISetRecognizer>(), Is.InstanceOf<DisabledSetRecognizer>());
+        Assert.Multiple(() =>
+        {
+            Assert.That(provider.GetRequiredService<ISetRecognizer>(), Is.InstanceOf<DisabledSetRecognizer>());
+            Assert.That(provider.GetRequiredService<IPartRecognizer>(), Is.InstanceOf<DisabledPartRecognizer>());
+        });
     }
 
     [Test]
@@ -37,7 +41,11 @@ public class RecognitionServiceCollectionExtensionsTests
     {
         using var provider = Build(("Recognition:Provider", "Sample"));
 
-        Assert.That(provider.GetRequiredService<ISetRecognizer>(), Is.InstanceOf<SampleSetRecognizer>());
+        Assert.Multiple(() =>
+        {
+            Assert.That(provider.GetRequiredService<ISetRecognizer>(), Is.InstanceOf<SampleSetRecognizer>());
+            Assert.That(provider.GetRequiredService<IPartRecognizer>(), Is.InstanceOf<SamplePartRecognizer>());
+        });
     }
 
     [TestCase("Ollama")]
@@ -64,6 +72,7 @@ public class RecognitionServiceCollectionExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(provider.GetRequiredService<ISetRecognizer>(), Is.InstanceOf<VisionSetRecognizer>());
+            Assert.That(provider.GetRequiredService<IPartRecognizer>(), Is.InstanceOf<VisionPartRecognizer>());
             Assert.That(provider.GetRequiredService<IChatClient>(), Is.Not.Null);
             Assert.That(provider.GetServices<IHostedService>(), Is.Empty, "warm-up disattivato di default");
         });

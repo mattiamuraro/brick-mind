@@ -33,6 +33,7 @@
 
 .topbar-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 1rem;
   min-height: var(--bm-topbar-height);
@@ -64,6 +65,7 @@
 
 .main-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
   margin-right: auto;
   margin-left: 0.5rem;
@@ -215,4 +217,17 @@
   text-align: center;
   background: var(--bm-text);
   border-radius: 999px;
+}
+
+// Schermi stretti: logo e utente sulla prima riga, la navigazione sotto a tutta larghezza.
+@media (max-width: 48rem) {
+  .topbar {
+    padding: 0.75rem 1rem;
+  }
+
+  .main-nav {
+    order: 1;
+    width: 100%;
+    margin: 0;
+  }
 }
