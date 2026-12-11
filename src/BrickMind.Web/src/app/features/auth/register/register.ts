@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { toErrorMessage } from '../../../core/http/problem-details';
+import { ThemeToggle } from '../../../shared/ui/theme-toggle/theme-toggle';
 
 /** Almeno 8 caratteri, con maiuscola, minuscola e cifra (stesse regole dell'API). */
 export const PASSWORD_PATTERN = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/;
@@ -12,7 +13,7 @@ type Field = 'displayName' | 'email' | 'password';
 
 @Component({
   selector: 'bm-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ThemeToggle],
   templateUrl: './register.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

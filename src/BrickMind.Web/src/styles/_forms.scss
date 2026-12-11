@@ -1,0 +1,155 @@
+@use 'breakpoints' as bp;
+
+// Campi dei form, avvisi e gruppi di radio a pulsanti.
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+
+  label {
+    font-weight: 600;
+  }
+
+  input,
+  select,
+  textarea {
+    min-height: 2.75rem;
+    padding: 0.65rem 0.75rem;
+    // 1rem evita lo zoom automatico di iOS al focus.
+    font: inherit;
+    font-size: 1rem;
+    color: var(--bm-text);
+    background: var(--bm-surface);
+    border: 1px solid var(--bm-border);
+    border-radius: var(--bm-radius-sm);
+
+    &[aria-invalid='true'] {
+      border-color: var(--bm-danger-text);
+    }
+  }
+
+  .field-error,
+  .field-hint {
+    margin: 0;
+    font-size: 0.875rem;
+  }
+
+  .field-error {
+    color: var(--bm-danger-text);
+  }
+
+  .field-hint {
+    color: var(--bm-text-muted);
+  }
+}
+
+.field-hint {
+  color: var(--bm-text-muted);
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--bm-blue);
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.alert {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-radius: var(--bm-radius-sm);
+
+  &.alert-error {
+    background: var(--bm-danger-bg);
+    color: var(--bm-danger-text);
+  }
+
+  &.alert-success {
+    background: var(--bm-success-bg);
+    color: var(--bm-success-text);
+  }
+
+  &.alert-warning {
+    background: var(--bm-warning-bg);
+    color: var(--bm-warning-text);
+  }
+}
+
+/* --- Gruppo di radio con aspetto a pulsanti --- */
+.segmented {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+
+  legend {
+    padding: 0;
+    margin-bottom: 0.35rem;
+    font-weight: 600;
+  }
+}
+
+.segmented-options {
+  display: inline-flex;
+  max-width: 100%;
+  // Le linee tra le opzioni sono lo sfondo che si vede tra un'opzione e l'altra (gap di 1px):
+  // restano corrette anche quando le opzioni vanno a capo.
+  gap: 1px;
+  background: var(--bm-border);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius-sm);
+  overflow: hidden;
+
+  // Sui telefoni le opzioni vanno a capo invece di uscire dallo schermo.
+  @include bp.down(md) {
+    display: flex;
+    flex-wrap: wrap;
+
+    label {
+      flex: 1 1 auto;
+    }
+
+    span {
+      justify-content: center;
+    }
+  }
+
+  label {
+    position: relative;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  span {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.85rem;
+    white-space: nowrap;
+    cursor: pointer;
+    background: var(--bm-surface);
+  }
+
+  input:checked + span {
+    color: var(--bm-on-accent);
+    background: var(--bm-blue);
+  }
+
+  input:focus-visible + span {
+    outline: 3px solid var(--bm-focus);
+    outline-offset: -3px;
+  }
+}

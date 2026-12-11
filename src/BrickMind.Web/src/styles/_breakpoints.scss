@@ -1,0 +1,23 @@
+@use 'sass:map';
+
+// Breakpoint condivisi (mobile first). Le media query non accettano custom property: servono variabili Sass.
+// Uso nei componenti: `@use 'breakpoints' as bp;` e poi `@include bp.up(md) { … }`.
+$sizes: (
+  sm: 40rem, // 640px: telefoni grandi in orizzontale
+  md: 48rem, // 768px: tablet
+  lg: 64rem, // 1024px: desktop
+);
+
+/// Da questa larghezza in su.
+@mixin up($size) {
+  @media (min-width: map.get($sizes, $size)) {
+    @content;
+  }
+}
+
+/// Sotto questa larghezza.
+@mixin down($size) {
+  @media (max-width: calc(#{map.get($sizes, $size)} - 0.02px)) {
+    @content;
+  }
+}

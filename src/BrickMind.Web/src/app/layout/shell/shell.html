@@ -1,33 +1,65 @@
 <a class="skip-link" href="#main-content">Vai al contenuto</a>
 
-<header class="topbar">
-  <a routerLink="/home" class="brand" aria-label="BrickMind, vai alla home">
-    <span class="brand-logo" aria-hidden="true"></span>
-    <span>BrickMind</span>
-  </a>
+<header class="topbar" [class.menu-open]="menuOpen()">
+  <div class="topbar-inner">
+    <a routerLink="/home" class="brand" aria-label="BrickMind, vai alla home">
+      <img class="brand-logo" src="favicon.svg" alt="" width="32" height="32" />
+      <span>BrickMind</span>
 
-  <nav class="main-nav" aria-label="Navigazione principale">
-    <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page">Home</a>
-    <a routerLink="/sets" routerLinkActive="active" ariaCurrentWhenActive="page">I miei set</a>
-    <a routerLink="/parts" routerLinkActive="active" ariaCurrentWhenActive="page">Pezzi</a>
-    <a routerLink="/playground" routerLinkActive="active" ariaCurrentWhenActive="page">
-      Playground
-      @if (jobs.activeCount(); as count) {
-        <span class="nav-count" aria-hidden="true">{{ count }}</span>
-        <span class="visually-hidden">({{ count === 1 ? '1 richiesta' : count + ' richieste' }} al portale in corso)</span>
-      }
     </a>
-  </nav>
 
-  <div class="user-area">
-    @if (auth.currentUser(); as user) {
-      <span class="user-name">{{ user.displayName }}</span>
-    }
-    <button type="button" class="btn btn-secondary" (click)="logout()" [disabled]="loggingOut()">
-      Esci
-    </button>
+    <div id="main-menu" class="menu">
+      <nav class="main-nav" aria-label="Navigazione principale">
+        <a routerLink="/home" routerLinkActive="active" ariaCurrentWhenActive="page">Home</a>
+        <a routerLink="/sets" routerLinkActive="active" ariaCurrentWhenActive="page">I miei set</a>
+        <a routerLink="/playground" routerLinkActive="active" ariaCurrentWhenActive="page">
+          Playground
+          @if (jobs.activeCount(); as count) {
+            <span class="nav-count" aria-hidden="true">{{ count }}</span>
+            <span class="visually-hidden">({{ count === 1 ? '1 richiesta' : count + ' richieste' }} al portale in corso)</span>
+          }
+        </a>
+      </nav>
+
+      <div class="user-area">
+        @if (auth.currentUser(); as user) {
+          <span class="user-name">{{ user.displayName }}</span>
+        }
+        <button type="button" class="btn btn-secondary" (click)="logout()" [disabled]="loggingOut()">
+          Esci
+        </button>
+      </div>
+    </div>
+
+    <div class="topbar-tools">
+      <bm-theme-toggle />
+      <button
+        id="menu-button"
+        type="button"
+        class="btn btn-icon menu-button"
+        aria-controls="main-menu"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="toggleMenu()"
+      >
+        <span class="visually-hidden">Menu</span>
+        @if (jobs.activeCount() && !menuOpen()) {
+          <span class="menu-dot" aria-hidden="true"></span>
+        }
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          @if (menuOpen()) {
+            <path d="M6 6l12 12M18 6L6 18" />
+          } @else {
+            <path d="M4 7h16M4 12h16M4 17h16" />
+          }
+        </svg>
+      </button>
+    </div>
   </div>
 </header>
+
+@if (menuOpen()) {
+  <div class="menu-backdrop" aria-hidden="true" (click)="closeMenu()"></div>
+}
 
 <main id="main-content" class="content" tabindex="-1">
   <router-outlet />

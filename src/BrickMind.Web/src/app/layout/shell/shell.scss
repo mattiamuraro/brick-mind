@@ -1,7 +1,10 @@
+@use 'breakpoints' as bp;
+
 :host {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .skip-link {
@@ -10,27 +13,36 @@
   top: -3rem;
   padding: 0.5rem 1rem;
   background: var(--bm-surface);
-  border-radius: 0.5rem;
-  z-index: 10;
+  border-radius: var(--bm-radius-sm);
+  z-index: 40;
 
   &:focus {
     top: 0.5rem;
   }
 }
 
+// Barra in alto, sempre visibile: sui telefoni la navigazione resta a portata di pollice.
 .topbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 1.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  padding-top: env(safe-area-inset-top);
   background: var(--bm-surface);
   border-bottom: 4px solid var(--bm-yellow);
 }
 
+.topbar-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  min-height: var(--bm-topbar-height);
+  padding: 0.5rem max(var(--bm-gutter), env(safe-area-inset-right)) 0.5rem max(var(--bm-gutter), env(safe-area-inset-left));
+}
+
 .brand {
   display: inline-flex;
+  flex: none;
   align-items: center;
   gap: 0.6rem;
   font-size: 1.25rem;
@@ -40,11 +52,15 @@
 }
 
 .brand-logo {
-  width: 1.75rem;
-  height: 1.25rem;
-  background: var(--bm-red);
-  border-radius: 0.25rem;
-  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 20%);
+  width: 2rem;
+  height: 2rem;
+}
+
+.menu {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 1rem;
 }
 
 .main-nav {
@@ -52,21 +68,24 @@
   flex-wrap: wrap;
   gap: 0.25rem;
   margin-right: auto;
-  margin-left: 1.5rem;
+  margin-left: 0.5rem;
 
   a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
     padding: 0.4rem 0.75rem;
     font-weight: 600;
     color: var(--bm-text);
     text-decoration: none;
-    border-radius: 0.5rem;
+    white-space: nowrap;
+    border-radius: var(--bm-radius-sm);
 
     &:hover {
-      background: var(--bm-bg);
+      background: var(--bm-hover);
     }
 
     &.active {
-      color: var(--bm-text);
       box-shadow: inset 0 -3px 0 var(--bm-red);
       border-radius: 0;
     }
@@ -83,12 +102,103 @@
   font-weight: 600;
 }
 
+.topbar-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.menu-button {
+  position: relative;
+  display: none;
+}
+
+// Segnala sul pulsante del menu chiuso che ci sono richieste al portale in corso.
+.menu-dot {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  width: 0.6rem;
+  height: 0.6rem;
+  background: var(--bm-red);
+  border: 2px solid var(--bm-surface);
+  border-radius: 50%;
+}
+
+.menu-backdrop {
+  display: none;
+}
+
+// --- Schermi stretti: la navigazione diventa un pannello che scende dalla barra ---
+@include bp.down(md) {
+  .topbar-inner {
+    justify-content: space-between;
+  }
+
+  .menu-button {
+    display: inline-flex;
+  }
+
+  .menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    max-height: calc(100dvh - var(--bm-topbar-height));
+    padding: 0.5rem var(--bm-gutter) 1rem;
+    overflow-y: auto;
+    background: var(--bm-surface);
+    border-bottom: 1px solid var(--bm-border);
+    box-shadow: var(--bm-shadow-strong);
+  }
+
+  .menu-open .menu {
+    display: flex;
+  }
+
+  .main-nav {
+    flex-direction: column;
+    margin: 0;
+
+    a {
+      min-height: 3rem;
+      padding: 0.5rem 0.75rem;
+
+      &.active {
+        box-shadow: inset 4px 0 0 var(--bm-red);
+        background: var(--bm-hover);
+      }
+    }
+  }
+
+  .user-area {
+    justify-content: space-between;
+    margin-top: 0.75rem;
+    padding: 0.75rem 0.75rem 0;
+    border-top: 1px solid var(--bm-border);
+  }
+
+  .menu-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: block;
+    background: rgb(0 0 0 / 35%);
+  }
+}
+
 .content {
   flex: 1;
   width: 100%;
   max-width: 72rem;
   margin: 0 auto;
-  padding: 2rem 1.5rem;
+  padding: clamp(1.25rem, 4vw, 2rem) max(var(--bm-gutter), env(safe-area-inset-right))
+    calc(clamp(1.25rem, 4vw, 2rem) + env(safe-area-inset-bottom)) max(var(--bm-gutter), env(safe-area-inset-left));
 
   &:focus {
     outline: none;
@@ -98,7 +208,7 @@
 .nav-count {
   display: inline-block;
   min-width: 1.25rem;
-  margin-left: 0.25rem;
+  margin-left: 0.35rem;
   padding: 0 0.35rem;
   color: var(--bm-surface);
   font-size: 0.75rem;

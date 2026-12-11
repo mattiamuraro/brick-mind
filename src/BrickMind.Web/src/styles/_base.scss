@@ -1,0 +1,58 @@
+// Reset minimo, tipografia e utilità.
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bm-bg);
+  color: var(--bm-text);
+  overflow-wrap: break-word;
+}
+
+h1 {
+  font-size: clamp(1.6rem, 1.25rem + 1.5vw, 2rem);
+  line-height: 1.2;
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+:focus-visible {
+  outline: 3px solid var(--bm-focus);
+  outline-offset: 2px;
+}
+
+a {
+  color: var(--bm-link);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// Cambio di tema senza animare ogni colore della pagina.
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+}

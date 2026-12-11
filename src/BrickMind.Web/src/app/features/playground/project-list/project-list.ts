@@ -26,9 +26,10 @@ import {
   projectFiltersToApiParams,
   projectFiltersToQueryParams,
 } from '../project-filters';
+import { FilterPanel } from '../../../shared/ui/filter-panel/filter-panel';
+import { Pagination } from '../../../shared/ui/pagination/pagination';
+import { ViewMode, ViewToggle } from '../../../shared/ui/view-toggle/view-toggle';
 import { ProjectStatusBadge } from '../shared/project-status-badge';
-
-export type ViewMode = 'list' | 'grid';
 
 export const PROJECT_VIEW_MODE_STORAGE_KEY = 'bm.playground.view';
 const FILTER_DEBOUNCE_MS = 300;
@@ -42,7 +43,7 @@ const DEFAULT_COVER = '#d0d0cc';
  */
 @Component({
   selector: 'bm-project-list',
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, DatePipe, ProjectStatusBadge],
+  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, DatePipe, ProjectStatusBadge, FilterPanel, ViewToggle, Pagination],
   templateUrl: './project-list.html',
   styleUrl: './project-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -134,10 +135,6 @@ export class ProjectList {
 
   protected cover(item: PlaygroundProjectListItem): string {
     return item.coverColorRgb ? `#${item.coverColorRgb}` : DEFAULT_COVER;
-  }
-
-  protected setViewMode(mode: ViewMode): void {
-    this.viewMode.set(mode);
   }
 
   protected goToPage(page: number): void {

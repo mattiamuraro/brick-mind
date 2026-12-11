@@ -6,6 +6,7 @@
   <a routerLink="/playground/new" class="btn btn-primary btn-inline">Nuovo progetto</a>
 </header>
 
+<bm-filter-panel [active]="hasActiveFilters()">
 <form class="filters" [formGroup]="form" role="search" aria-label="Filtra i progetti">
   <div class="form-field">
     <label for="filter-title">Titolo</label>
@@ -41,6 +42,7 @@
     <button type="button" class="btn btn-secondary reset" (click)="resetFilters()">Azzera filtri</button>
   }
 </form>
+</bm-filter-panel>
 
 <div class="toolbar">
   <p class="result-count" role="status">
@@ -49,14 +51,7 @@
     }
   </p>
 
-  <div class="view-toggle" role="group" aria-label="Modalità di visualizzazione">
-    <button type="button" [attr.aria-pressed]="viewMode() === 'list'" (click)="setViewMode('list')">
-      <span class="icon icon-list" aria-hidden="true"></span>Elenco
-    </button>
-    <button type="button" [attr.aria-pressed]="viewMode() === 'grid'" (click)="setViewMode('grid')">
-      <span class="icon icon-grid" aria-hidden="true"></span>Griglia
-    </button>
-  </div>
+  <bm-view-toggle [(mode)]="viewMode" />
 </div>
 
 <section class="results" aria-label="Risultati" [attr.aria-busy]="projects.isLoading()">
@@ -76,15 +71,15 @@
       </div>
     } @else if (viewMode() === 'list') {
       <div class="table-wrapper">
-        <table class="projects-table">
+        <table class="data-table projects-table">
           <caption class="visually-hidden">I tuoi progetti, pagina {{ r.page }} di {{ totalPages() }}</caption>
           <thead>
             <tr>
               <th scope="col"><span class="visually-hidden">Colore</span></th>
               <th scope="col">Titolo</th>
               <th scope="col">Stato</th>
-              <th scope="col" class="num">Pezzi</th>
-              <th scope="col">Modificato</th>
+              <th scope="col" class="num col-optional">Pezzi</th>
+              <th scope="col" class="col-optional">Modificato</th>
             </tr>
           </thead>
           <tbody>
@@ -93,18 +88,18 @@
                 <td><span class="cover-dot" aria-hidden="true" [style.background]="cover(item)"></span></td>
                 <td><a [routerLink]="['/playground', item.id]" class="project-link">{{ item.title }}</a></td>
                 <td><bm-project-status-badge [status]="item.status" [draftVersion]="item.draftVersion" [job]="item.job" /></td>
-                <td class="num">{{ item.partCount ? (item.partCount | number) : '–' }}</td>
-                <td>{{ item.updatedAtUtc | date: 'short' }}</td>
+                <td class="num col-optional">{{ item.partCount ? (item.partCount | number) : '–' }}</td>
+                <td class="col-optional">{{ item.updatedAtUtc | date: 'short' }}</td>
               </tr>
             }
           </tbody>
         </table>
       </div>
     } @else {
-      <ul class="projects-grid">
+      <ul class="card-grid projects-grid">
         @for (item of r.items; track item.id) {
           <li>
-            <a [routerLink]="['/playground', item.id]" class="project-card">
+            <a [routerLink]="['/playground', item.id]" class="card project-card">
               <span class="card-cover" aria-hidden="true" [style.background]="cover(item)">
                 @if (showsRender(item)) {
                   <img class="render" [src]="coverImage(item)" alt="" loading="lazy" (error)="renderFailed(item)" />
@@ -133,22 +128,7 @@
       </ul>
     }
 
-    @if (totalPages() > 1) {
-      <nav class="pagination" aria-label="Paginazione">
-        <button type="button" class="btn btn-secondary" [disabled]="r.page <= 1" (click)="goToPage(r.page - 1)">
-          Precedente
-        </button>
-        <span>Pagina {{ r.page }} di {{ totalPages() }}</span>
-        <button
-          type="button"
-          class="btn btn-secondary"
-          [disabled]="r.page >= totalPages()"
-          (click)="goToPage(r.page + 1)"
-        >
-          Successiva
-        </button>
-      </nav>
-    }
+    <bm-pagination [page]="r.page" [totalPages]="totalPages()" (pageChange)="goToPage($event)" />
   } @else {
     <p class="loading">Caricamento…</p>
   }

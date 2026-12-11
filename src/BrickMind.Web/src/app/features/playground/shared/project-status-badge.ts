@@ -28,12 +28,12 @@ const FAILED_LABELS: Record<JobKind, string> = {
       background: var(--bm-badge-unknown-bg);
     }
     .status-draft {
-      color: #3d2e00;
-      background: #fff1b8;
+      color: var(--bm-warning-text);
+      background: var(--bm-warning-bg);
     }
     .status-working {
-      color: #0b3a75;
-      background: #dbeafe;
+      color: var(--bm-info-text);
+      background: var(--bm-info-bg);
     }
     .status-failed {
       color: var(--bm-danger-text);

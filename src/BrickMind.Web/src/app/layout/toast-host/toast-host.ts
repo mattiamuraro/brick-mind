@@ -33,8 +33,8 @@ import { Toasts } from '../../core/notifications/toasts';
   styles: `
     .toasts {
       position: fixed;
-      right: 1rem;
-      bottom: 1rem;
+      right: max(1rem, env(safe-area-inset-right));
+      bottom: max(1rem, env(safe-area-inset-bottom));
       z-index: 100;
       display: flex;
       flex-direction: column;
@@ -50,7 +50,7 @@ import { Toasts } from '../../core/notifications/toasts';
       border: 1px solid var(--bm-border);
       border-left-width: 4px;
       border-radius: var(--bm-radius);
-      box-shadow: var(--bm-shadow);
+      box-shadow: var(--bm-shadow-strong);
       pointer-events: auto;
     }
 
@@ -83,8 +83,9 @@ import { Toasts } from '../../core/notifications/toasts';
       font: inherit;
       background: none;
       border: 1px solid var(--bm-border);
-      border-radius: 0.5rem;
+      border-radius: var(--bm-radius-sm);
       cursor: pointer;
+      min-height: 2.25rem;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,

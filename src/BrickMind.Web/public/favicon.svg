@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- BrickMind: mattoncino 2×2 visto dall'alto; il bottoncino giallo è la "scintilla" dell'idea. -->
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="#9b0c23"/>
+  <rect x="2" y="2" width="60" height="56" rx="13" fill="#c8102e"/>
+  <g fill="#7a091b" opacity="0.55">
+    <circle cx="20.5" cy="22.5" r="10"/>
+    <circle cx="43.5" cy="22.5" r="10"/>
+    <circle cx="20.5" cy="45.5" r="10"/>
+    <circle cx="43.5" cy="45.5" r="10"/>
+  </g>
+  <g fill="#e5304c">
+    <circle cx="20.5" cy="20" r="10"/>
+    <circle cx="20.5" cy="43" r="10"/>
+    <circle cx="43.5" cy="43" r="10"/>
+  </g>
+  <circle cx="43.5" cy="20" r="10" fill="#ffcf00"/>
+  <g fill="#ffffff" opacity="0.35">
+    <circle cx="17" cy="16.5" r="3"/>
+    <circle cx="17" cy="39.5" r="3"/>
+    <circle cx="40" cy="39.5" r="3"/>
+    <circle cx="40" cy="16.5" r="3"/>
+  </g>
+</svg>

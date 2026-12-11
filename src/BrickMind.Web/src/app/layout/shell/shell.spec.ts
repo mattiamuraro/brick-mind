@@ -89,4 +89,52 @@ describe('Shell', () => {
 
     expect(jobs.stop).toHaveBeenCalledOnce();
   });
+
+  describe('menu per gli schermi stretti', () => {
+    const menuButton = () => element.querySelector<HTMLButtonElement>('#menu-button')!;
+
+    it('apre e chiude il menu di navigazione', async () => {
+      expect(menuButton().getAttribute('aria-controls')).toBe('main-menu');
+      expect(element.querySelector('#main-menu nav')).not.toBeNull();
+      expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+
+      menuButton().click();
+      await fixture.whenStable();
+
+      expect(menuButton().getAttribute('aria-expanded')).toBe('true');
+      expect(element.querySelector('.topbar')?.classList).toContain('menu-open');
+
+      menuButton().click();
+      await fixture.whenStable();
+
+      expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('si chiude con Esc e riporta il focus sul pulsante', async () => {
+      document.body.appendChild(element);
+      menuButton().click();
+      await fixture.whenStable();
+
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      await fixture.whenStable();
+
+      expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+      expect(document.activeElement).toBe(menuButton());
+      element.remove();
+    });
+
+    it('si chiude dopo la navigazione', async () => {
+      menuButton().click();
+      await fixture.whenStable();
+
+      await TestBed.inject(Router).navigateByUrl('/');
+      await fixture.whenStable();
+
+      expect(menuButton().getAttribute('aria-expanded')).toBe('false');
+    });
+  });
+
+  it('offre il cambio di tema', () => {
+    expect(element.querySelector('bm-theme-toggle button')?.getAttribute('aria-label')).toMatch(/Passa al tema/);
+  });
 });

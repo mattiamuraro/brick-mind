@@ -1,5 +1,5 @@
 .welcome {
-  padding: 2rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
   background: var(--bm-surface);
   border: 1px solid var(--bm-border);
   border-left: 8px solid var(--bm-red);
@@ -8,7 +8,6 @@
 
   h1 {
     margin: 0 0 0.5rem;
-    font-size: 2rem;
   }
 }
 
@@ -20,6 +19,16 @@
 .member-since {
   margin: 0;
   color: var(--bm-text-muted);
+}
+
+.quick-actions {
+  margin-top: 1.25rem;
+
+  @media (max-width: 30rem) {
+    .btn {
+      flex: 1 1 100%;
+    }
+  }
 }
 
 .counters {
