@@ -1,22 +1,7 @@
+@use 'breakpoints' as bp;
+
 h1 {
   margin: 0 0 1rem;
-}
-
-.back-link {
-  margin: 0 0 0.5rem;
-}
-
-.panel {
-  margin-bottom: 1.5rem;
-  padding: 1.5rem;
-  background: var(--bm-surface);
-  border: 1px solid var(--bm-border);
-  border-radius: var(--bm-radius);
-
-  h2 {
-    margin: 0 0 1rem;
-    font-size: 1.2rem;
-  }
 }
 
 .lookup-form {
@@ -33,17 +18,18 @@ h1 {
   button {
     margin-top: 1.85rem;
   }
+
+  // Sui telefoni il pulsante va sotto il campo, a tutta larghezza.
+  @include bp.down(sm) {
+    button {
+      width: 100%;
+      margin-top: 0;
+    }
+  }
 }
 
 .quantity-field {
   max-width: 10rem;
-}
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.75rem;
 }
 
 .confirm-delete {

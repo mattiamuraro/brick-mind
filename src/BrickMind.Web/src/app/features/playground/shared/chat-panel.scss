@@ -5,7 +5,8 @@
 }
 
 .chat-log {
-  max-height: 32rem;
+  // Sui telefoni lascia spazio alla tastiera e al campo di testo.
+  max-height: min(32rem, 55dvh);
   min-height: 12rem;
   padding: 0.25rem;
   overflow-y: auto;
@@ -21,14 +22,14 @@
 }
 
 .message {
-  max-width: 85%;
+  max-width: min(85%, 40rem);
   padding: 0.65rem 0.9rem;
   border-radius: var(--bm-radius);
 }
 
 .message-user {
   align-self: flex-end;
-  color: #ffffff;
+  color: var(--bm-on-accent);
   background: var(--bm-blue);
   border-bottom-right-radius: 0.25rem;
 }
@@ -77,6 +78,15 @@
     margin: 0;
     font-size: 0.875rem;
     color: var(--bm-text-muted);
+  }
+
+  // La scorciatoia da tastiera non serve sui dispositivi touch.
+  @media (pointer: coarse) {
+    justify-content: flex-end;
+
+    .field-hint {
+      display: none;
+    }
   }
 }
 

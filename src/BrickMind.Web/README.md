@@ -12,6 +12,28 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Project structure
+
+```
+src/
+├── styles.scss            global stylesheet: only imports the partials below
+├── styles/                design tokens (light/dark theme), breakpoints, forms, buttons, list pages…
+└── app/
+    ├── core/              app-wide services with no UI (auth, http, notifications, storage, theme)
+    ├── layout/            authenticated shell (top bar, mobile menu) and toast host
+    ├── shared/ui/         reusable presentational components (theme toggle, view toggle, pagination…)
+    └── features/          one folder per area (auth, home, sets, playground), lazily loaded
+```
+
+- **Responsive**: mobile first. Component styles can use the shared breakpoints with
+  `@use 'breakpoints' as bp;` and `@include bp.down(md) { … }` (`src/styles` is on the Sass include path).
+- **Theme**: colours are CSS custom properties defined in `src/styles/_tokens.scss` for both themes. The
+  user's choice is stored in `localStorage` (`bm.theme`) by `core/theme/theme.ts` and applied as
+  `data-theme` on `<html>`; without a choice the app follows the OS setting. Use the tokens, never
+  hard-coded colours, so both themes keep working.
+- **Icons**: `public/favicon.svg` is the source of the logo. After changing it, regenerate the raster icons
+  (`favicon.ico`, `apple-touch-icon.png`, manifest icons) with `node scripts/generate-icons.mjs`.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:

@@ -1,0 +1,83 @@
+// Pulsanti (anche i link con aspetto di pulsante).
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  // Area di tocco di almeno 44px (WCAG 2.5.5).
+  min-height: 2.75rem;
+  padding: 0.55rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  border: 2px solid transparent;
+  border-radius: var(--bm-radius-sm);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 0.15s, border-color 0.15s;
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: not-allowed;
+  }
+}
+
+.btn-primary {
+  width: 100%;
+  color: var(--bm-on-accent);
+  background: var(--bm-red);
+
+  &:hover:not(:disabled) {
+    background: var(--bm-red-dark);
+  }
+}
+
+.btn-secondary {
+  color: var(--bm-text);
+  background: transparent;
+  border-color: var(--bm-border);
+
+  &:hover:not(:disabled) {
+    background: var(--bm-hover);
+    border-color: var(--bm-text-muted);
+  }
+}
+
+.btn-inline {
+  width: auto;
+}
+
+.btn-danger {
+  color: var(--bm-danger-solid-text);
+  background: var(--bm-danger-text);
+}
+
+.btn-danger-outline {
+  color: var(--bm-danger-text);
+}
+
+// Pulsante quadrato con sola icona (il nome accessibile va dato con aria-label o testo nascosto).
+.btn-icon {
+  width: 2.75rem;
+  padding: 0;
+  color: var(--bm-text);
+  background: transparent;
+  border-color: var(--bm-border);
+
+  &:hover:not(:disabled) {
+    background: var(--bm-hover);
+  }
+
+  svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
+}

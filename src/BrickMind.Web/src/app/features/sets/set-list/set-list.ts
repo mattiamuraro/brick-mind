@@ -25,10 +25,11 @@ import {
 } from '../set-filters';
 import { SetFilters, UserSetList } from '../sets.models';
 import { AvailabilityBadge } from '../shared/availability-badge';
-import { SetImage } from '../shared/set-image';
+import { FilterPanel } from '../../../shared/ui/filter-panel/filter-panel';
+import { Pagination } from '../../../shared/ui/pagination/pagination';
+import { SetImage } from '../../../shared/ui/set-image/set-image';
+import { ViewMode, ViewToggle } from '../../../shared/ui/view-toggle/view-toggle';
 import { PartsRangeSelection, PartsRangeSlider } from './parts-range-slider';
-
-export type ViewMode = 'list' | 'grid';
 
 export const VIEW_MODE_STORAGE_KEY = 'bm.sets.view';
 const FILTER_DEBOUNCE_MS = 300;
@@ -39,7 +40,17 @@ const FILTER_DEBOUNCE_MS = 300;
  */
 @Component({
   selector: 'bm-set-list',
-  imports: [ReactiveFormsModule, RouterLink, DecimalPipe, PartsRangeSlider, AvailabilityBadge, SetImage],
+  imports: [
+    ReactiveFormsModule,
+    RouterLink,
+    DecimalPipe,
+    PartsRangeSlider,
+    AvailabilityBadge,
+    SetImage,
+    FilterPanel,
+    ViewToggle,
+    Pagination,
+  ],
   templateUrl: './set-list.html',
   styleUrl: './set-list.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -121,10 +132,6 @@ export class SetList {
       const queryParams = filtersToQueryParams(this.filters());
       untracked(() => void this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true }));
     });
-  }
-
-  protected setViewMode(mode: ViewMode): void {
-    this.viewMode.set(mode);
   }
 
   protected goToPage(page: number): void {

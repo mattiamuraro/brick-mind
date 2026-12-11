@@ -1,0 +1,56 @@
+// Pagine di accesso e registrazione (fuori dalla shell).
+
+.auth-page {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 4.5rem var(--bm-gutter) 1.5rem;
+}
+
+.auth-theme-toggle {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1.25rem;
+  font-size: 1.15rem;
+  font-weight: 800;
+
+  img {
+    width: 2rem;
+    height: 2rem;
+  }
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 26rem;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-top: 6px solid var(--bm-red);
+  border-radius: var(--bm-radius);
+  box-shadow: var(--bm-shadow);
+
+  h1 {
+    margin: 0 0 0.25rem;
+    font-size: 1.6rem;
+  }
+
+  .subtitle {
+    margin: 0 0 1.5rem;
+    color: var(--bm-text-muted);
+  }
+
+  .footer-link {
+    margin: 1.5rem 0 0;
+    text-align: center;
+  }
+}

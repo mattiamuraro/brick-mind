@@ -4,11 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../../../core/auth/auth.service';
 import { toErrorMessage } from '../../../core/http/problem-details';
+import { ThemeToggle } from '../../../shared/ui/theme-toggle/theme-toggle';
 import { safeReturnUrl } from '../safe-return-url';
 
 @Component({
   selector: 'bm-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ThemeToggle],
   templateUrl: './login.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -15,7 +15,7 @@ import { toErrorMessage } from '../../../core/http/problem-details';
 import { SetRecognitionResult } from '../sets.models';
 import { SetsService } from '../sets.service';
 import { AvailabilityBadge } from '../shared/availability-badge';
-import { SetImage } from '../shared/set-image';
+import { SetImage } from '../../../shared/ui/set-image/set-image';
 import { captureFrame, prepareImage } from './prepare-image';
 
 /**

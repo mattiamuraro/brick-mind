@@ -3,6 +3,10 @@
     <h1 id="welcome-title">Benvenuto, {{ dashboard.value().displayName }}!</h1>
     <p class="lead">Questa è la tua base per gestire la tua collezione di set di mattoncini.</p>
     <p class="member-since">Membro dal {{ dashboard.value().memberSinceUtc | date: 'longDate' }}</p>
+    <div class="actions quick-actions">
+      <a routerLink="/sets/new" class="btn btn-primary btn-inline">Registra un set</a>
+      <a routerLink="/playground/new" class="btn btn-secondary">Idea una costruzione</a>
+    </div>
   } @else if (dashboard.error()) {
     <h1 id="welcome-title">Benvenuto!</h1>
     <p class="alert alert-error" role="alert">Impossibile caricare i dati della dashboard.</p>

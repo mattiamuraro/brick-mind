@@ -86,7 +86,7 @@
       <thead>
         <tr>
           <th scope="col">Pezzo</th>
-          <th scope="col">Codice</th>
+          <th scope="col" class="col-optional">Codice</th>
           <th scope="col">Colore</th>
           <th scope="col" class="num">Quantità</th>
           @if (availability()) {
@@ -99,7 +99,7 @@
         @for (part of visibleParts(); track part.partNumber + '|' + part.colorName) {
           <tr [class.missing]="isMissing(part)">
             <td>{{ part.name }}</td>
-            <td>{{ part.partNumber }}</td>
+            <td class="col-optional">{{ part.partNumber }}</td>
             <td>
               <span class="color">
                 <span class="swatch" aria-hidden="true" [style.background]="swatch(part)"></span>

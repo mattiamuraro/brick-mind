@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } fro
 
 import { CatalogSet } from '../sets.models';
 import { AvailabilityBadge } from './availability-badge';
-import { SetImage } from './set-image';
+import { SetImage } from '../../../shared/ui/set-image/set-image';
 
 /** Righe dell'inventario mostrate prima di "Mostra tutti". */
 export const INITIAL_PARTS_ROWS = 50;

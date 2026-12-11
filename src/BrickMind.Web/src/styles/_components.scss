@@ -1,0 +1,138 @@
+// Elementi ricorrenti nelle pagine: intestazioni, pannelli, badge, link di ritorno.
+@use 'breakpoints' as bp;
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+  }
+
+  // Sui telefoni l'azione principale occupa tutta la riga: è più facile da toccare.
+  @include bp.down(sm) {
+    > .btn {
+      width: 100%;
+    }
+  }
+}
+
+.page-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--bm-text-muted);
+}
+
+.back-link {
+  margin: 0 0 0.5rem;
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+}
+
+.panel {
+  margin-bottom: 1.5rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+
+  h2 {
+    margin: 0 0 1rem;
+    font-size: 1.2rem;
+  }
+}
+
+// Riga di pulsanti: vanno a capo quando lo spazio non basta.
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* --- Badge --- */
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.badge-available {
+  color: var(--bm-badge-available-text);
+  background: var(--bm-badge-available-bg);
+}
+
+.badge-retired {
+  color: var(--bm-badge-retired-text);
+  background: var(--bm-badge-retired-bg);
+}
+
+.badge-unknown {
+  color: var(--bm-badge-unknown-text);
+  background: var(--bm-badge-unknown-bg);
+}
+
+.badge-warning {
+  color: var(--bm-warning-text);
+  background: var(--bm-warning-bg);
+}
+
+.badge-info {
+  color: var(--bm-info-text);
+  background: var(--bm-info-bg);
+}
+
+/* --- Tabelle --- */
+.table-wrapper {
+  overflow-x: auto;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+  -webkit-overflow-scrolling: touch;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 0.5rem 0.75rem;
+    text-align: left;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--bm-border);
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @include bp.down(sm) {
+    th,
+    td {
+      padding: 0.5rem;
+    }
+  }
+}
+
+// Colonne secondarie: nascoste sui telefoni per evitare lo scorrimento orizzontale.
+.col-optional {
+  @include bp.down(sm) {
+    display: none;
+  }
+}

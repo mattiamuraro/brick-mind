@@ -13,8 +13,25 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <title>BrickMind</title>
   <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="BrickMind: gestisci la tua collezione di set di mattoncini e progetta nuove costruzioni.">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1e1e1e" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <!--
+    Applica il tema scelto dall'utente (core/theme/theme.ts) prima che la pagina venga disegnata, così non
+    lampeggia il tema sbagliato all'avvio. In produzione lo script è ammesso dall'hash calcolato da autoCsp.
+  -->
+  <script>
+    try {
+      var theme = localStorage.getItem('bm.theme');
+      if (theme === 'light' || theme === 'dark') document.documentElement.setAttribute('data-theme', theme);
+    } catch (e) {}
+  </script>
 </head>
 <body>
   <bm-root></bm-root>

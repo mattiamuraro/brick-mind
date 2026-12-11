@@ -1,0 +1,103 @@
+// Design token di BrickMind: colori dei due temi, raggi, ombre.
+//
+// Tema: l'attributo data-theme su <html> ("light" | "dark") è la scelta esplicita dell'utente (vedi
+// core/theme). Senza attributo l'app segue l'impostazione del sistema operativo.
+
+@mixin light {
+  color-scheme: light;
+
+  --bm-bg: #f6f6f4;
+  --bm-surface: #ffffff;
+  --bm-surface-raised: #ffffff;
+  --bm-text: #1b1b1b;
+  --bm-text-muted: #545454;
+  --bm-border: #d0d0cc;
+  --bm-link: #0055bf;
+  --bm-focus: #0055bf;
+  --bm-image-bg: #ffffff;
+  --bm-hover: #efefec;
+
+  --bm-danger-bg: #fdecee;
+  --bm-danger-text: #8a0b1f;
+  --bm-danger-solid-text: #ffffff;
+  --bm-success-bg: #e8f5e9;
+  --bm-success-text: #1b5e20;
+  --bm-warning-bg: #fff1b8;
+  --bm-warning-text: #3d2e00;
+  --bm-info-bg: #dbeafe;
+  --bm-info-text: #0b3a75;
+
+  --bm-badge-available-bg: var(--bm-success-bg);
+  --bm-badge-available-text: var(--bm-success-text);
+  --bm-badge-retired-bg: var(--bm-danger-bg);
+  --bm-badge-retired-text: var(--bm-danger-text);
+  --bm-badge-unknown-bg: #ececea;
+  --bm-badge-unknown-text: #3d3d3d;
+
+  --bm-shadow: 0 1px 2px rgb(0 0 0 / 6%), 0 4px 16px rgb(0 0 0 / 6%);
+  --bm-shadow-strong: 0 4px 12px rgb(0 0 0 / 12%), 0 12px 32px rgb(0 0 0 / 10%);
+}
+
+@mixin dark {
+  color-scheme: dark;
+
+  --bm-bg: #121212;
+  --bm-surface: #1e1e1e;
+  --bm-surface-raised: #262626;
+  --bm-text: #f2f2f2;
+  --bm-text-muted: #b8b8b8;
+  --bm-border: #3a3a3a;
+  --bm-link: #8ab4ff;
+  --bm-focus: #8ab4ff;
+  // Le foto dei cataloghi hanno spesso lo sfondo bianco: uno sfondo chiaro evita "riquadri" sul nero.
+  --bm-image-bg: #f4f4f2;
+  --bm-hover: #2a2a2a;
+
+  --bm-danger-bg: #3b1017;
+  --bm-danger-text: #ffb4bf;
+  --bm-danger-solid-text: #1b1b1b;
+  --bm-success-bg: #12311a;
+  --bm-success-text: #a5d6a7;
+  --bm-warning-bg: #3a3000;
+  --bm-warning-text: #ffe082;
+  --bm-info-bg: #0f2a4d;
+  --bm-info-text: #b9d4ff;
+
+  --bm-badge-unknown-bg: #2c2c2c;
+  --bm-badge-unknown-text: #d6d6d6;
+
+  --bm-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 16px rgb(0 0 0 / 30%);
+  --bm-shadow-strong: 0 4px 12px rgb(0 0 0 / 50%), 0 12px 32px rgb(0 0 0 / 40%);
+}
+
+:root {
+  // Colori del marchio: uguali nei due temi (il testo sopra è sempre bianco, contrasto ≥ 4.5:1).
+  --bm-red: #c8102e;
+  --bm-red-dark: #9b0c23;
+  --bm-yellow: #ffcf00;
+  --bm-blue: #0055bf;
+  --bm-on-accent: #ffffff;
+
+  --bm-radius: 0.75rem;
+  --bm-radius-sm: 0.5rem;
+  --bm-topbar-height: 4rem;
+  // Margine laterale delle pagine: stretto sui telefoni, più ampio sugli schermi grandi.
+  --bm-gutter: clamp(1rem, 4vw, 1.5rem);
+
+  @include light;
+
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+:root[data-theme='dark'] {
+  @include dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    @include dark;
+  }
+}

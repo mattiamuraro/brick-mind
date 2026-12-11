@@ -1,0 +1,118 @@
+// Pagine elenco (set, progetti): filtri, barra degli strumenti, griglia di schede, paginazione.
+@use 'breakpoints' as bp;
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 1.5rem;
+  padding: 1.25rem;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+
+  .form-field {
+    flex: 1 1 11rem;
+    max-width: 20rem;
+    margin: 0;
+  }
+
+  .reset {
+    margin-left: auto;
+  }
+
+  @include bp.down(md) {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1rem;
+
+    .form-field {
+      flex: none;
+      max-width: none;
+    }
+
+    .reset {
+      margin-left: 0;
+    }
+  }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin: 1.25rem 0 0.75rem;
+}
+
+.result-count {
+  margin: 0;
+  font-weight: 600;
+}
+
+.results[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// Scheda cliccabile di un elemento dell'elenco.
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: var(--bm-text);
+  text-decoration: none;
+  background: var(--bm-surface);
+  border: 1px solid var(--bm-border);
+  border-radius: var(--bm-radius);
+  overflow: hidden;
+  transition: box-shadow 0.15s, transform 0.15s;
+
+  &:hover {
+    box-shadow: var(--bm-shadow);
+    transform: translateY(-2px);
+  }
+
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35rem;
+    padding: 0.85rem 1rem 1rem;
+  }
+
+  .card-title {
+    font-weight: 700;
+  }
+
+  .card-meta {
+    font-size: 0.875rem;
+    color: var(--bm-text-muted);
+  }
+}
+
+.empty-state {
+  padding: 2rem 1rem;
+  text-align: center;
+  border: 2px dashed var(--bm-border);
+  border-radius: var(--bm-radius);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+
+    &:hover {
+      transform: none;
+    }
+  }
+}
